@@ -294,11 +294,27 @@ def plot(root, suites):
         "axes.labelcolor": "#28364c", "text.color": "#1e293d", "figure.facecolor": "white",
         "font.family": "DejaVu Sans", "font.size": 10,
     })
+    from . import figures
     cells = read(root, "cells")
     for suite in suites:
         rows = [r for r in cells if r["experiment"] == suite]
         if not rows:
             raise ValueError(f"No completed output for {suite}")
+        if suite == "E6":
+            figures.horizons(root)
+            continue
+        if suite == "E7":
+            figures.learning(root, suite)
+            continue
+        if suite == "E8":
+            figures.asymmetry(root)
+            continue
+        if suite == "E2" and read(root,"adaptation"):
+            figures.adaptation(root)
+        if suite == "E4":
+            figures.prices(root)
+        if suite == "E5" and read(root,"E5_common"):
+            figures.learning(root,suite)
         if suite == "E3":
             e3(root, rows, read(root, "error_correlation"))
         elif suite == "E5":

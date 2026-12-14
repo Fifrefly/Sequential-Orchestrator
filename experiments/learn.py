@@ -10,6 +10,17 @@ CHECKPOINTS = tuple(range(10_000, 100_001, 10_000))
 TRAIN_SEEDS = tuple(range(5))
 
 
+def seeds_for(job):
+    return range(10) if job.experiment == "E7" else TRAIN_SEEDS
+
+
+def efficient_checkpoint(log):
+    """Validation accuracy first, then cost at the common prices, then time."""
+    return min(range(len(log)), key=lambda i: (
+        -log[i]["accuracy"], round(log[i]["compute"] + 2*log[i]["communication"], 12),
+        log[i]["episodes"]))
+
+
 def train(protocol, seed, validation, checkpoints=CHECKPOINTS):
     config = protocol.config
     total = checkpoints[-1]

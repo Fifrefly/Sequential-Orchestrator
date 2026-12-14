@@ -46,12 +46,14 @@ class Config:
     large_compute: float
     large_accuracy: float
     seed: int
+    offset: float = 0.0
 
     def __post_init__(self):
         for name in (*PHYSICAL, "large_accuracy"):
             if not 0 <= getattr(self, name) <= 1:
                 raise ValueError(f"Invalid probability or ability: {name}")
-        if self.mean - self.specialization < .5 or self.mean + self.specialization > 1:
+        radius = self.specialization + abs(self.offset)
+        if not isfinite(radius) or self.mean - radius < .5 or self.mean + radius > 1:
             raise ValueError("Expert abilities must lie in [0.5, 1]")
         if len(self.node_compute) != 4:
             raise ValueError("Node balances must be ordered D, A, B, V")
@@ -74,7 +76,7 @@ class Config:
     def read(cls, path):
         data = json.loads(Path(path).read_text())
         return cls(**{
-            f.name: tuple(data[f.name]) if f.name in ("enabled", "node_compute") else data[f.name]
+            f.name: tuple(data[f.name]) if f.name in ("enabled", "node_compute") else data.get(f.name, 0.) if f.name == "offset" else data[f.name]
             for f in fields(cls)
         })
 
@@ -91,7 +93,11 @@ class Config:
         return self.large_ticks <= self.compute_ticks and self.communication >= 1
 
     def physical_key(self):
-        return digest({name: getattr(self, name) for name in (*PHYSICAL, "seed")})
+        # Keep the original random streams for the symmetric model.
+        params = {name: getattr(self, name) for name in (*PHYSICAL, "seed")}
+        if self.offset:
+            params["offset"] = self.offset
+        return digest(params)
 
 
 def digest(value):
@@ -176,7 +182,7 @@ def draw_tasks(config, size, split, *keys):
     z = (rng.random(size) >= config.prior).astype(np.uint8)
     shared = rng.random(size) < config.shared_error
     ua, ub = rng.random((2, size))
-    a_strength = config.mean + np.where(z == 0, 1, -1)*config.specialization
+    a_strength = config.mean + np.where(z == 0, 1, -1)*config.specialization + config.offset
     b_strength = 2*config.mean - a_strength
     tasks["y"], tasks["z"], tasks["shared"] = y, z, shared
     tasks["xa"] = y ^ (ua >= a_strength)
@@ -227,7 +233,7 @@ class Episode:
 
 def prior_mass(config):
     y, z, xa, xb = STATES.T
-    pa = config.mean + np.where(z == 0, 1, -1)*config.specialization
+    pa = config.mean + np.where(z == 0, 1, -1)*config.specialization + config.offset
     pb = 2*config.mean - pa
     both = (1-config.shared_error)*pa*pb + config.shared_error*np.minimum(pa, pb)
     a, b = y == xa, y == xb

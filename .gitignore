@@ -1,0 +1,13 @@
+__pycache__/
+.pytest_cache/
+.venv/
+results-v2/audit/
+results-v2/runs/
+results-repro/
+results-quick/
+submission/*.aux
+submission/*.out
+submission/*.log
+submission/*.fls
+submission/*.fdb_latexmk
+submission/*.xdv

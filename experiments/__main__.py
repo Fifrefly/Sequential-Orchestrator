@@ -17,13 +17,15 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("run", "plot", "verify", "export"):
         command = commands.add_parser(name)
-        command.add_argument("--output", type=Path, default=Path("results"))
+        command.add_argument("--output", type=Path, default=Path("results-v2"))
         command.add_argument("--config", type=Path, default=ROOT / "configs" / "base.json")
         if name in ("run", "plot", "verify"):
             default = ["all"] if name == "run" else None
             command.add_argument("--suite", nargs="+", choices=("all", *MAIN, *EXTENSIONS), default=default)
         if name == "run":
             command.add_argument("--workers", type=int, default=8)
+        if name == "verify":
+            command.add_argument("--deep", action="store_true")
         if name == "export":
             command.add_argument("--run-id", required=True)
             command.add_argument("--policy", required=True)
@@ -53,7 +55,7 @@ def main():
         plot(args.output, suites)
     elif args.command == "verify":
         from .tables import verify
-        print(verify(args.output, base, suites))
+        print(verify(args.output, base, suites, deep=args.deep))
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .model import A, B, V, STOP0, STOP1, NAMES, STATES, TICKS, likelihood_one, prior_mass
+from .model import A, B, V, NODE, BASE_K, STOP0, STOP1, NAMES, STATES, TICKS, likelihood_one, prior_mass
 
 
 EPS = 1e-12
@@ -148,16 +148,19 @@ class Planner:
         node_expected = np.zeros(4)
         node_max = np.zeros(4, dtype=int)
         max_k = max_m = max_calls = 0
+        violations = 0
 
         def visit(i):
             nonlocal accuracy, compute, communication, calls, stop_depth
             nonlocal expert_returns, stop_after_expert, verify_after_expert
-            nonlocal diagnostic_routing, wrong_routing, max_k, max_m, max_calls
+            nonlocal diagnostic_routing, wrong_routing, max_k, max_m, max_calls, violations
             weight = beliefs.weight[i]
             if not weight:
                 return
             state = graph.states[i]
             action = int(policy[i])
+            if action not in state.legal:
+                raise ValueError(f"Illegal action at history {i}")
             previous = tuple(a for a, _ in state.history)
             if previous and previous[-1] in (A, B):
                 expert_returns += weight
@@ -172,6 +175,12 @@ class Planner:
                 max_m = max(max_m, state.spent_m)
                 max_calls = max(max_calls, len(previous))
                 usage = np.subtract(config.node_compute, state.node_left)
+                by_path = [0]*4
+                for call in previous:
+                    by_path[NODE[call]] += BASE_K[call]
+                violations += int(state.spent_k > config.compute_ticks or state.spent_m > config.communication
+                                  or len(previous) > config.horizon or any(n < 0 for n in state.node_left)
+                                  or not np.array_equal(usage, by_path))
                 node_expected[:] += weight*usage
                 np.maximum(node_max, usage, out=node_max)
                 return
@@ -188,7 +197,7 @@ class Planner:
             accuracy=float(accuracy), compute=float(compute), communication=float(communication),
             utility=float(accuracy-config.lambda_compute*compute-config.lambda_comm*communication),
             calls=float(calls), stop_depth=float(stop_depth), max_compute=max_k/TICKS,
-            max_communication=max_m, max_calls=max_calls, violations=0,
+            max_communication=max_m, max_calls=max_calls, violations=violations,
             node_expected=node_expected.tolist(), node_max=node_max.tolist(),
             first_action=NAMES[policy[0]], call_probabilities=counts.tolist(),
             expert_returns=float(expert_returns),

@@ -4,15 +4,17 @@ from collections import Counter, defaultdict
 
 import numpy as np
 
+from .analysis import advantages, averages, checkpoint_rows, horizon_rows
+from .audit import audit_frozen, check_csv
 from .design import BASELINES, jobs, labels
-from .learn import CHECKPOINTS, TRAIN_SEEDS
+from .learn import CHECKPOINTS, seeds_for
 from .model import NAMES, Protocol, TICKS
 from .run import BOOT_N, CAL_N, EPS, TEST_N, bank_path, calibration, classify, load_bank, state_path
 from .storage import read_json, write_csv
 
 
 def result(root, job):
-    name = "final.json" if job.experiment == "E5" else "exact.json"
+    name = "final.json" if job.experiment in ("E5", "E7") else "exact.json"
     return read_json(state_path(root, job, name))
 
 
@@ -32,7 +34,9 @@ def uncertainty(interval):
     return "inconclusive"
 
 
-def summarize(root, base, suites):
+def summarize(root, base, suites, check=False):
+    extra = defaultdict(list)
+    horizons = defaultdict(dict)
     selected = [job for job in jobs(base) if labels(job, suites)]
     cells, policy_table, comparisons, calibration_rows = [], [], [], []
     train_table, seed_table, learning_table = [], [], []
@@ -42,11 +46,20 @@ def summarize(root, base, suites):
         config = job.config
         identity = dict(run_id=job.identifier, **job.axes)
         dp = data["metrics"]["dp"]["exact"]
+        if job.experiment == "budgets" and not config.scheduling_compute:
+            extra["adaptation"].append(advantages(job, data))
+        if job.experiment == "E8":
+            extra["asymmetry"].append(advantages(job, data))
+        if job.experiment == "E6":
+            key = config.specialization, config.shared_error, config.communication
+            horizons[key][config.horizon, job.axes["verify"]] = dp["accuracy"]
+        if job.experiment in ("E5", "E7"):
+            extra[job.experiment+"_resources"].extend(checkpoint_rows(root, job, data))
         for name, pair in data["metrics"].items():
             policy_table.append(dict(
                 **identity, experiment=job.experiment, policy=name, sample_n=data["sample_n"],
                 trace_file=data["traces"], trace_row=data["policy_records"][name],
-                audit_file=str(bank_path(root, config, "test").relative_to(root)),
+                audit_file=bank_path(root, config, "test").relative_to(root).as_posix(),
                 **{f"exact_{k}": v for k, v in pair["exact"].items()},
                 **{f"sample_{k}": v for k, v in pair["sample"].items()},
             ))
@@ -115,8 +128,13 @@ def summarize(root, base, suites):
         "pareto": pareto(cells), "error_correlation": calibration_rows,
         "training_curves": train_table, "learning_seeds": seed_table, "learning_summary": learning_table,
     }
+    for suite in ("E5", "E7"):
+        if suite in suites:
+            extra[suite+"_common"] = list(averages(extra[suite+"_resources"]))
+    extra["horizons"] = list(horizon_rows(horizons))
+    tables.update(extra)
     for name, rows in tables.items():
-        write_csv(root / "tables" / f"{name}.csv", rows)
+        (check_csv if check else write_csv)(root / "tables" / f"{name}.csv", rows)
 
 
 def compare(exact, paired, config, large_compute, accuracy):
@@ -179,7 +197,8 @@ def pareto(cells):
     return output
 
 
-def verify(root, base, suites):
+def verify(root, base, suites, deep=False):
+    frozen_count = 0
     counts = Counter()
     logical_policy_rows = 0
     budgets = {}
@@ -204,10 +223,16 @@ def verify(root, base, suites):
             sampled, exact = metrics["sample"]["accuracy"], metrics["exact"]["accuracy"]
             if abs(sampled-exact) > 6*(max(exact*(1-exact), 1/TEST_N)/TEST_N)**.5:
                 raise RuntimeError(f"Accuracy replay differs by over six standard errors at {job.identifier}")
+        if deep:
+            audit_frozen(root, job, graph, data, audit, codes, correct)
+            frozen_count += len(data["policy_records"])
         expected_policies = len(BASELINES) + (1 if job.experiment == "mismatch" else 0)
-        if job.experiment == "E5":
-            expected_policies += 2*len(TRAIN_SEEDS)
-            for seed in TRAIN_SEEDS:
+        if job.experiment in ("E5", "E7"):
+            seeds = seeds_for(job)
+            expected_policies += 2*len(seeds)
+            if job.experiment == "E7" and job.axes["objective"] == "accuracy":
+                expected_policies += 2*len(seeds)
+            for seed in seeds:
                 training = read_json(state_path(root, job, f"train-{seed}.json"))
                 if tuple(cp["episodes"] for cp in training["checkpoints"]) != CHECKPOINTS:
                     raise RuntimeError(f"Missing Q checkpoint at {job.identifier}/{seed}")
@@ -231,13 +256,17 @@ def verify(root, base, suites):
             if key in budgets and budgets[key]+EPS < value:
                 raise RuntimeError(f"Accuracy violates budget monotonicity at {key}")
     expected = {"E0": 483, "E1": 252, "E2": 720, "E3": 198, "E4": 416, "E5": 11,
-                "mismatch": 10, "robust": 6480}
+                "mismatch": 10, "robust": 6480, "E6": 2376, "E7": 8, "E8": 36}
     if any(counts[suite] != expected[suite] for suite in suites):
         raise RuntimeError(f"Grid coverage {counts} does not match {expected}")
-    if "E5" in suites and trains != 55:
-        raise RuntimeError(f"Expected 55 training seeds, found {trains}")
+    if trains != 55*("E5" in suites) + 80*("E7" in suites):
+        raise RuntimeError(f"Unexpected training count {trains}")
     summary = dict(cells=dict(counts), tasks_per_cell=TEST_N, logical_policy_task_rows=logical_policy_rows,
                    calibration_banks=len(calibration_done), training_runs=trains, bootstrap_repeats=BOOT_N)
+    if deep:
+        all_suites = read_json(root / "suites.json")
+        summarize(root, base, all_suites, check=True)
+        summary.update(frozen_replays=frozen_count, tables_verified=True)
     from .storage import write_json
     write_json(root / "verification.json", summary)
     return summary

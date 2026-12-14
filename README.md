@@ -1,45 +1,87 @@
-# SI252 异构小模型网络实验
+# SI252 异构小模型的序贯编排
 
-实现并运行 [Proposal.md](Proposal.md) 的 E0–E5、诊断失配扩展与调度成本扩展。交付的 [结果导读](results/RESULTS.md) 包含主要结论、逐实验图表索引及数值来源。
+[书面报告](submission/report.pdf) · [14 页答辩幻灯片](submission/SI252-slides.pptx) · [结果导读](results-v2/RESULTS.md) · [实验配置](configs/base.json)
 
-## 从空目录复现
+在预算固定的二元分类仿真中，系统可以先诊断题型、选择专家并核验答案。精确 DP 求解给定信息协议下的最优策略。表格 Q-learning 从公开历史和奖励学习。全套实验包含 E0–E8、诊断失配 mismatch 和调度开销 robust。
 
-使用 Python 3.12 和 [requirements.txt](requirements.txt) 中的依赖版本。当前工作区可使用 `/home/zwb/miniconda3/envs/vlm/bin/python`，其他环境安装依赖后使用对应的 Python。
+**默认结果**为 DP 准确率 92.1%，L 为 90%。按默认价格计费时，网络效用 0.831，L 为 0.840。计算上限 4、通信上限 3 时，自适应策略比可早停固定顺序高 10.85 个百分点。结论限于设定的仿真模型。
 
-```bash
-python -m pip install -r requirements.txt
+## 环境与快速核验
+
+从仓库根目录运行。v2 在 Windows、Python 3.13.6 下验证，依赖版本见 requirements-v2.txt。原始 Python 3.12 运行的 requirements.txt 保持不变。可使用独立虚拟环境。
+
+```powershell
+python -m pip install -r requirements-v2.txt
 python routing_check.py
+python -m experiments.boundaries
 python -m pytest -q
-OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m experiments run --suite all --output results-repro --workers 8
-python -m experiments verify --output results-repro
+```
+
+以上命令也适用于 Linux。前两个检查分别验证 1,440 组路由公式与信息上界，以及默认通信价格边界两侧的最优效用。测试另覆盖观测后验、核验临界值、非对称采样、非法动作、种子重复、配对区间与检查点选择。
+
+快速运行可只选 E8，输出到新目录。若需单独执行其他实验，将 E8 替换为对应名称，例如 `--suite E2 E6 E7`。
+
+```text
+python -m experiments run --suite E8 --output results-quick --workers 2
+python -m experiments verify --output results-quick --deep
+python -m experiments plot --output results-quick
+```
+
+## 完整复现
+
+第一次使用空的 results-repro 目录，预计需要约 320 MiB 数据空间，另预留 Python 环境和临时文件空间。复跑相同版本可以续跑。切换计算源码、基础配置、Python 或 NumPy 版本时请使用新的输出目录。源码和运行时指纹写入 experiment.json。
+
+**Windows PowerShell**
+
+```powershell
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:OMP_NUM_THREADS = '1'
+python -m experiments run --suite all --output results-repro --workers 8
+python -m experiments verify --output results-repro --deep
 python -m experiments plot --output results-repro
 ```
 
-`run --suite` 支持单独运行 `E0` 到 `E5`、`mismatch` 或 `robust`，也支持列出多个实验。同一输出目录可以重跑，已原子写入的实验分片和训练种子会被复用。训练若中断，缺失的种子从 0 回合按原种子重跑。运行配置、源码指纹和运行时版本存入 `experiment.json`。切换配置或计算源码版本时需使用新的输出目录。
-
-## 数据与图表
-
-- [cells.csv](results/tables/cells.csv) 每行对应一个比较配置，含预算、L 的可行性、DP 精度与效用、信息上界和比较结果。
-- [policies.csv](results/tables/policies.csv) 给出各策略的精确与抽样准确率、消耗、节点用量和轨迹索引。E2 与调度扩展共享可复用的网络策略，表中的 `experiment=budgets` 通过 `run_id` 对应到两个实验。
-- [comparisons.csv](results/tables/comparisons.csv) 保存相对 L 的精确差、配对差、95% 区间、双方单独答对题数和资源支配判定。L 不可行时比较指标为空。
-- [pareto.csv](results/tables/pareto.csv) 按 L 强度、L 计算成本和调度开销列出 85%、90%、95% 目标的非支配硬预算与实际开销。筛选 `A_L=0.9` 可重现默认强度的同精度比较。
-- [error_correlation.csv](results/tables/error_correlation.csv) 含每组独立校准题上的分类型、混合实测相关系数与理论条件相关系数。
-- [training_curves.csv](results/tables/training_curves.csv)、[learning_seeds.csv](results/tables/learning_seeds.csv) 和 [learning_summary.csv](results/tables/learning_summary.csv) 保存 E5 的验证曲线、种子成绩和 2,000 次分层 bootstrap 的区间。纯精度目标的 `utility` 与准确率数值相等。效用组的 `accuracy_dp_gap` 是相对效用 DP 的精度分量，纯精度最优值另见 `cells.csv` 的 `accuracy_dp`。
-- [verification.json](results/verification.json) 记录网格覆盖、每点题数、校准集数、训练次数和逐题逻辑记录数。图表在 [figures](results/figures)，每张提供 PNG 和 PDF。
-
-### 导出和核对逐题记录
-
-`runs/<run_id>/` 保存配置、冻结策略、轨迹矩阵和训练文件，`audit/` 保存独立的潜在任务记录。轨迹矩阵按策略和题号索引，以 `2 × 公开状态编号 + 最终预测` 编码，每题的正确性单独保存。同一策略的轨迹可以服务多个 L 强度。L 的答对指示从同题审计记录的 `large_u < A_L` 恢复，计算与通信由比较配置决定。
-
-以下命令导出 E2 同一个比较配置下的网络与 L，各有 20,000 行。行内包含题号、最终预测、正确性、计算、通信、动作、返回消息、停止步和节点用量。
+**Linux / Bash**
 
 ```bash
-for policy in dp L; do
-  python -m experiments export --output results --experiment E2 \
-    --run-id budgets_overhead-0.0_C-4_M-3_objective-accuracy \
-    --large-accuracy 0.90 --large-compute 4 --policy "$policy" \
-    --csv "/tmp/si252-E2-$policy.csv"
-done
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+python -m experiments run --suite all --output results-repro --workers 8
+python -m experiments verify --output results-repro --deep
+python -m experiments plot --output results-repro
 ```
 
-实验网格与命名见 [design.py](experiments/design.py)，参数见 [base.json](configs/base.json)。E1 的四步无核验组用于匹配四步有核验组的期限与资源。调度扩展对三档 L 计算成本和三档网络调度开销做全交叉。相关误差校准、验证与测试使用分开的随机流。
+`verify` 检查覆盖范围、轨迹编码、抽样偏差、预算单调性和训练记录。`--deep` 另外逐一重放冻结策略，按动作重新记账并核对公开状态、精确和样本指标、所选检查点以及 CSV 内容。完整复现的验收值为 10,990 个比较配置、135 次训练和 13,820 份策略记录。请在运行实验的同一环境中核验，浮点序列化会受运行时影响。
+
+仓库的 results 是原始 E0–E5 存档。results-v2 是本次运行的表格、图和核验记录。v2 原始 runs 和 audit 目录在本机保留，未放入轻量提交包。独立复现时先执行 run，再对同一个输出目录使用 verify 或 export。默认输出路径是 results-v2，为保护现有记录建议显式指定新目录。
+
+## 实验索引
+
+| 实验 | 问题 | 主要输出 |
+|---|---|---|
+| E0、E1 | 解析边界与先验偏斜 | cells.csv，决策边界图 |
+| E2 | 相同硬预算下的胜负、同精度资源前沿 | adaptation.csv、pareto.csv |
+| E3 | 专长差异与共享错误的影响 | error_correlation.csv、cells.csv |
+| E4 | 通信定价与消融 | E4_price_threshold.pdf、E4_ablation.pdf |
+| E5 | 五种子学习误差、原始 bootstrap 区间 | learning_summary.csv、E5_common.csv |
+| E6 | 相同预算下放宽调用期限与开放核验 | horizons.csv |
+| E7 | 十种子训练与验证并列选择 | E7_resources.csv、E7_common.csv |
+| E8 | 专家能力发生非对称偏移 | asymmetry.csv |
+| mismatch、robust | 诊断参数失配与调度开销 | cells.csv、comparisons.csv |
+
+E6 的 H2、H3、H4 分别允许最多 2、3、4 次调用，V0 和 V1 表示禁用和允许核验。E7 精度训练的 q0 和 q0_efficient 共用种子 0 的检查点，后者优先选择验证准确率最高且资源价格最低的检查点。末尾加 _bayes 的版本只用于诊断终止预测损失。E8 的 offset 将专家 A 两类能力同时上调、B 同时下调，缺省为零。
+
+## 逐题导出与报告编译
+
+在完成全部复现后，以下命令各导出 20,000 行。每行含题号、最终预测、正确性、消耗、动作、消息、停止步和节点用量。L 用同一题目的潜在随机数与指定强度比较。仅在可行时导出 L。
+
+```text
+python -m experiments export --output results-repro --experiment E2 --run-id budgets_overhead-0.0_C-4_M-3_objective-accuracy --large-accuracy 0.90 --large-compute 4 --policy dp --csv results-repro/dp.csv
+python -m experiments export --output results-repro --experiment E2 --run-id budgets_overhead-0.0_C-4_M-3_objective-accuracy --large-accuracy 0.90 --large-compute 4 --policy L --csv results-repro/L.csv
+python -m experiments export --output results-repro --experiment E7 --run-id E7_point-default_objective-accuracy --policy q0_efficient --csv results-repro/q0-efficient.csv
+```
+
+报告使用随包的 results-v2/figures 中的矢量图。安装带 ctex 和 Fandol 字体的 TeX Live 后，在 submission 目录执行两次 `xelatex -interaction=nonstopmode -halt-on-error report.tex`。署名与实际贡献分别由 authors.tex 和 contributions.tex 引入。PowerPoint 的标题、表格与讲者备注均可直接编辑。
+
+## 提交包
+
+运行 `python submission/package.py` 可在 submission 下重新生成 SI252-project.zip。压缩包保留代码、38 项测试、报告及其 LaTeX 源文件、可编辑的 14 页幻灯片、15 张 CSV 表和 18 组 PDF/PNG 图。无需下载外部数据。原始训练分片、冻结策略与潜在题目可以通过完整复现命令重建。

@@ -9,7 +9,7 @@ from .model import Config
 STRENGTHS = tuple(x/100 for x in range(75, 99))
 LARGE_COSTS = (3, 4, 6)
 BASELINES = ("dp", "single", "fixed", "fixed_early", "greedy")
-MAIN = ("E0", "E1", "E2", "E3", "E4", "E5")
+MAIN = ("E0", "E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8")
 EXTENSIONS = ("mismatch", "robust")
 
 
@@ -64,12 +64,27 @@ def jobs(base):
         yield job("E5", precision(**change), point=label, objective="accuracy")
         yield job("E5", replace(base, **change), point=label, objective="utility")
     yield job("E5", replace(base, lambda_comm=.10), point="price010", objective="utility")
+    for hi, gi, m, horizon, verify in product(range(9), range(11), (3, 5), (2, 3, 4), (0, 1)):
+        h, g = hi/40, gi/10
+        enabled = tuple(a for a in base.enabled if verify or a != "V")
+        yield job("E6", precision(specialization=h, shared_error=g, communication=m,
+                                  horizon=horizon, enabled=enabled),
+                  h=h, g=g, M=m, horizon=horizon, verify=verify, objective="accuracy")
+    for label in ("default", "h010", "M2", "p08"):
+        change = changes[label]
+        yield job("E7", precision(**change), point=label, objective="accuracy")
+        yield job("E7", replace(base, **change), point=label, objective="utility")
+    for h, delta, p, m in product((.1, .15, .2), (0., .025, .05), (.5, .8), (3, 5)):
+        yield job("E8", precision(specialization=h, offset=delta, prior=p, communication=m),
+                  h=h, delta=delta, p=p, M=m, objective="accuracy")
     for r, objective in product((.65, .75, .85, .95, 1.), ("accuracy", "utility")):
         config = precision(diagnostic_accuracy=.85) if objective == "accuracy" else replace(base, diagnostic_accuracy=.85)
         yield job("mismatch", config, assumed_r=r, true_r=.85, objective=objective)
 
 
 def labels(job, suites):
+    if job.experiment == "E6":
+        return [("E6", job.config.large_compute, a) for a in (.85, .90)] if "E6" in suites else []
     if job.experiment != "budgets":
         return [(job.experiment, job.config.large_compute, job.config.large_accuracy)] if job.experiment in suites else []
     points = []

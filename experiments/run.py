@@ -8,7 +8,7 @@ import platform
 import numpy as np
 
 from .design import BASELINES, EXTENSIONS, MAIN, jobs, labels
-from .learn import CHECKPOINTS, TRAIN_SEEDS, train
+from .learn import CHECKPOINTS, TRAIN_SEEDS, efficient_checkpoint, seeds_for, train
 from .model import Config, Protocol, TaskBank, TICKS, digest, draw_tasks, random_stream, upper_bound
 from .planner import Planner
 from .replay import PairedLarge, bootstrap, replay, resources, sample_means
@@ -19,7 +19,7 @@ TEST_N = 20_000
 VALID_N = 5_000
 CAL_N = 20_000
 BOOT_N = 2_000
-VERSION = 1
+VERSION = 2
 EPS = 1e-12
 
 
@@ -45,10 +45,13 @@ def state_path(root, job, filename):
 
 def frozen_policies(root, job):
     result = {}
-    for seed in TRAIN_SEEDS:
+    for seed in seeds_for(job):
         path = state_path(root, job, f"train-{seed}.npz")
         with np.load(path, allow_pickle=False) as data:
             result[f"q{seed}"] = data["selected"]
+            if job.experiment == "E7" and job.axes["objective"] == "accuracy":
+                log = read_json(state_path(root, job, f"train-{seed}.json"))["checkpoints"]
+                result[f"q{seed}_efficient"] = data["checkpoints"][efficient_checkpoint(log)]
     return result
 
 
@@ -89,6 +92,8 @@ def assess(root, job, include_q=False):
     paired = PairedLarge(audit["large_u"])
     moment_records = {}
     large_levels = (config.large_accuracy,) if job.experiment != "budgets" else tuple(i/100 for i in range(75, 99))
+    if job.experiment == "E6":
+        large_levels = (.85, .90)
     for name, policy in policies.items():
         key = canonical(graph, policy)
         if key not in unique:
@@ -136,10 +141,10 @@ def assess(root, job, include_q=False):
     write_arrays(root / policy_path, **policies)
     data = dict(
         config=asdict(config), axes=job.axes, upper=upper, oracle=oracle, sample_n=len(audit),
-        traces=str(arrays), frozen=str(policy_path), policy_records=policy_records,
+        traces=arrays.as_posix(), frozen=policy_path.as_posix(), policy_records=policy_records,
         metrics=metrics, pairs=moment_records,
     )
-    if include_q:
+    if include_q and job.experiment == "E5":
         data["learning"] = learning_summary(root, job, graph, audit, trace_codes, trace_correct,
                                             policy_records, metrics)
     write_json(state_path(root, job, filename), data)
@@ -261,9 +266,9 @@ def calibration(root, job):
 def check_signature(root, base):
     project = Path(__file__).resolve().parent
     names = ("model", "planner", "design", "learn", "replay", "run", "storage")
-    source = digest({name: (project / f"{name}.py").read_text() for name in names})
+    source = digest({name: (project / f"{name}.py").read_text(encoding="utf-8") for name in names})
     config = dict(version=VERSION, base=asdict(base), test_n=TEST_N, validation_n=VALID_N,
-                  calibration_n=CAL_N, bootstrap_repeats=BOOT_N, training_seeds=TRAIN_SEEDS,
+                  calibration_n=CAL_N, bootstrap_repeats=BOOT_N, training_seeds=TRAIN_SEEDS, e7_seeds=list(range(10)),
                   checkpoints=CHECKPOINTS, source=source, python=platform.python_version(),
                   numpy=np.__version__)
     path = root / "experiment.json"
@@ -294,11 +299,11 @@ def run(root, base, suites, workers):
         prepare_bank(root, job.config, "test", TEST_N)
         if job.experiment == "E3":
             prepare_bank(root, job.config, "calibration", CAL_N)
-        if job.experiment == "E5":
+        if job.experiment in ("E5", "E7"):
             prepare_bank(root, job.config, "validation", VALID_N)
     execute([(root, job) for job in selected], assess, workers, "Exact and paired baselines")
-    training = [job for job in selected if job.experiment == "E5"]
-    execute([(root, job, seed) for job in training for seed in TRAIN_SEEDS], training_job,
+    training = [job for job in selected if job.experiment in ("E5", "E7")]
+    execute([(root, job, seed) for job in training for seed in seeds_for(job)], training_job,
             workers, "Q-learning")
     execute([(root, job, True) for job in training], assess, workers, "Frozen Q-learning evaluation")
     previous = read_json(root / "suites.json") if (root / "suites.json").exists() else []
