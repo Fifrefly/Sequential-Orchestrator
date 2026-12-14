@@ -1,0 +1,22 @@
+{
+  "prior": 0.5,
+  "mean": 0.75,
+  "specialization": 0.20,
+  "shared_error": 0.30,
+  "diagnostic_accuracy": 0.95,
+  "low_flip": 0.15,
+  "high_flip": 0.025,
+  "verify_correct": 0.85,
+  "verify_wrong": 0.30,
+  "horizon": 4,
+  "compute": 6,
+  "communication": 5,
+  "node_compute": [1, 2, 2, 1],
+  "scheduling_compute": 0.0,
+  "enabled": ["DL", "DH", "A", "B", "V"],
+  "lambda_compute": 0.01,
+  "lambda_comm": 0.02,
+  "large_compute": 4,
+  "large_accuracy": 0.90,
+  "seed": 252
+}
