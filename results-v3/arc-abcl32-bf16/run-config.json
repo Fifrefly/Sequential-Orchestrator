@@ -1,0 +1,41 @@
+{
+  "models": {
+    "A": {
+      "model": "Qwen/Qwen3-4B-Instruct-2507",
+      "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+      "path": "/public/home/zhaowb2024/models/Qwen3-4B-Instruct-2507"
+    },
+    "B": {
+      "model": "mistralai/Mistral-7B-Instruct-v0.3",
+      "revision": "c170c708c41dac9275d15a8fff4eca08d52bab71",
+      "path": "/public/home/zhaowb2024/models/Mistral-7B-Instruct-v0.3"
+    },
+    "C": {
+      "model": "HuggingFaceTB/SmolLM3-3B",
+      "revision": "fcdab600285a1a9288ed2b08a38e2499bb9cca79",
+      "path": "/public/home/zhaowb2024/models/SmolLM3-3B"
+    },
+    "L": {
+      "model": "Qwen/Qwen3-14B",
+      "revision": "40c069824f4251a91eefaf281ebe4c544efd3e18",
+      "path": "/public/home/zhaowb2024/models/Qwen3-14B"
+    }
+  },
+  "packages": {
+    "torch": "2.13.0+cu129",
+    "transformers": "5.17.0",
+    "accelerate": "1.13.0",
+    "safetensors": "0.8.0"
+  },
+  "python": "/public/home/zhaowb2024/.conda/envs/model/bin/python",
+  "dataset": "allenai/ai2_arc",
+  "dataset_revision": "16644173ab25fa007c815e3204a8b59a4034ba1b",
+  "dataset_id": "sha256:e488c1587ffdcfc8443f916c53488a95cd471c5790e0746c6bfe4cecf20962cb",
+  "task": "ARC-Challenge",
+  "split": "train",
+  "questions": 32,
+  "max_new_tokens": 192,
+  "job_partition": "hexm_l40",
+  "job_limit": "01:00:00",
+  "timing_hardware": "report the GPU actually assigned by Slurm"
+}

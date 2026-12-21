@@ -1,0 +1,16 @@
+mode,threshold,switches,corrections,induced_errors,net,selected
+diagnosis,0.0,0,0,0,0,False
+diagnosis,0.03,0,0,0,0,False
+diagnosis,0.06,0,0,0,0,False
+diagnosis,0.1,0,0,0,0,False
+diagnosis,never,0,0,0,0,True
+answer,0.0,0,0,0,0,False
+answer,0.03,0,0,0,0,False
+answer,0.06,0,0,0,0,False
+answer,0.1,0,0,0,0,False
+answer,never,0,0,0,0,True
+structured,0.0,0,0,0,0,False
+structured,0.03,0,0,0,0,False
+structured,0.06,0,0,0,0,False
+structured,0.1,0,0,0,0,False
+structured,never,0,0,0,0,True

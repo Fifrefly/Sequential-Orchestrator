@@ -1,0 +1,5 @@
+Mon Dec 21 14:33:43 UTC 2026
+name, memory.total [MiB], driver_version
+NVIDIA L40, 46068 MiB, 615.71.09
+test B Mistral-7B-Instruct-v0.3 1216
+test C SmolLM3-3B 1216

@@ -1,0 +1,13 @@
+task,message,path,n,vote_correct,calibrated_correct,delta,lower,upper,wins,losses
+ARC-Challenge,basic,AB,256,232,232,0.0,0.0,0.0,0,0
+ARC-Challenge,basic,AC,256,232,232,0.0,0.0,0.0,0,0
+ARC-Challenge,rich,AB,256,232,232,0.0,0.0,0.0,0,0
+ARC-Challenge,rich,AC,256,232,232,0.0,0.0,0.0,0,0
+gsm8k,basic,AB,256,55,55,0.0,0.0,0.0,0,0
+gsm8k,basic,AC,256,55,54,-0.00390625,-0.03515625,0.02734375,8,9
+gsm8k,rich,AB,256,55,61,0.0234375,0.0078125,0.04296875,6,0
+gsm8k,rich,AC,256,55,62,0.02734375,0.0078125,0.05078125,8,1
+ARC-Easy,basic,AB,128,123,123,0.0,0.0,0.0,0,0
+ARC-Easy,basic,AC,128,123,123,0.0,0.0,0.0,0,0
+ARC-Easy,rich,AB,128,123,123,0.0,0.0,0.0,0,0
+ARC-Easy,rich,AC,128,123,123,0.0,0.0,0.0,0,0

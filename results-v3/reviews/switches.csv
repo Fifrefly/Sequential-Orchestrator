@@ -1,0 +1,15 @@
+split,S2,S3,count,wins,losses
+test,DA,DA,367,0,0
+test,DAC,DAC,22,0,0
+test,DB,DB,350,0,0
+test,DBC,DBA,17,3,3
+test,DBC,DBC,23,0,0
+test,DC,DC,388,0,0
+test,DCB,DCB,10,0,0
+ood,DA,DA,71,0,0
+ood,DAC,DAC,9,0,0
+ood,DB,DB,114,0,0
+ood,DBC,DBA,17,2,1
+ood,DBC,DBC,10,0,0
+ood,DC,DC,1682,0,0
+ood,DCB,DCB,75,0,0

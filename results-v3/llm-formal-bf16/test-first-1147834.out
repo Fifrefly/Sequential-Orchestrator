@@ -1,0 +1,5 @@
+Mon Dec 21 13:50:43 UTC 2026
+name, memory.total [MiB], driver_version
+NVIDIA L40, 46068 MiB, 615.71.09
+test A Qwen3-4B-Instruct-2507 640
+test L Qwen3-14B 640

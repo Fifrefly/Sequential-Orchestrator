@@ -1,0 +1,54 @@
+{
+  "models": {
+    "A": {
+      "model": "Qwen/Qwen3-4B-Instruct-2507",
+      "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+      "path": "/public/home/zhaowb2024/models/Qwen3-4B-Instruct-2507"
+    },
+    "B": {
+      "model": "mistralai/Mistral-7B-Instruct-v0.3",
+      "revision": "c170c708c41dac9275d15a8fff4eca08d52bab71",
+      "path": "/public/home/zhaowb2024/models/Mistral-7B-Instruct-v0.3"
+    },
+    "C": {
+      "model": "HuggingFaceTB/SmolLM3-3B",
+      "revision": "fcdab600285a1a9288ed2b08a38e2499bb9cca79",
+      "path": "/public/home/zhaowb2024/models/SmolLM3-3B"
+    }
+  },
+  "packages": {
+    "torch": "2.4.0+cu118",
+    "transformers": "4.57.1",
+    "accelerate": "1.11.0",
+    "safetensors": "0.6.2"
+  },
+  "python": "/public/home/zhaowb2024/.conda/envs/crlbpt/bin/python",
+  "dataset": "allenai/ai2_arc",
+  "dataset_revision": "16644173ab25fa007c815e3204a8b59a4034ba1b",
+  "dataset_id": "sha256:e488c1587ffdcfc8443f916c53488a95cd471c5790e0746c6bfe4cecf20962cb",
+  "task": "ARC-Challenge",
+  "split": "train",
+  "questions": 32,
+  "max_new_tokens": 192,
+  "job_partition": "normal",
+  "job_limit": "01:00:00",
+  "timing_hardware": "report the GPU actually assigned by Slurm",
+  "questions_sha256": "644ed3fafc3419a542bbb33ff92c36a698fe4b969ab330587eccf45536cfe105",
+  "expected_generations": 192,
+  "precision": "fp16",
+  "attention": "eager",
+  "gpu": "TeslaM4024GB",
+  "account": "zhaowb2024",
+  "job_min_limit": "00:20:00",
+  "run_options": [
+    "--without-baseline",
+    "--precision",
+    "fp16"
+  ],
+  "jobs": {
+    "initial": 1137711,
+    "resume_on_failure": 1137728,
+    "resume_pythonpath": "python-deps",
+    "resume_protobuf": "7.36.2"
+  }
+}

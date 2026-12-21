@@ -1,0 +1,1397 @@
+{
+  "mode": "real BF16 GPU",
+  "record_counts": {
+    "A": 20,
+    "B": 38,
+    "C": 38,
+    "L": 20
+  },
+  "dev_generation": {
+    "ARC-Challenge": {
+      "A": {
+        "n": 2,
+        "correct": 2,
+        "accepted": 2,
+        "strict_valid": 2,
+        "token_limited": 0,
+        "peak_bytes": 8091362304
+      },
+      "B": {
+        "n": 2,
+        "correct": 2,
+        "accepted": 2,
+        "strict_valid": 2,
+        "token_limited": 0,
+        "peak_bytes": 14548390912
+      },
+      "C": {
+        "n": 2,
+        "correct": 2,
+        "accepted": 2,
+        "strict_valid": 2,
+        "token_limited": 0,
+        "peak_bytes": 6195184640
+      },
+      "L": {
+        "n": 2,
+        "correct": 2,
+        "accepted": 2,
+        "strict_valid": 2,
+        "token_limited": 0,
+        "peak_bytes": 29598872576
+      },
+      "B_C": {
+        "both_valid_disagree": 0,
+        "only_B_correct": 0,
+        "only_C_correct": 0
+      },
+      "handoff": {
+        "B_answer": {
+          "n": 1,
+          "standalone_correct": 1,
+          "correct": 1,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 15,
+          "mean_input_tokens": 198,
+          "mean_output_tokens": 43,
+          "mean_seconds": 1.055202011950314,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        },
+        "B_structured": {
+          "n": 1,
+          "standalone_correct": 1,
+          "correct": 1,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 35,
+          "mean_input_tokens": 208,
+          "mean_output_tokens": 45,
+          "mean_seconds": 1.1104475213214755,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        },
+        "B_text": {
+          "n": 1,
+          "standalone_correct": 1,
+          "correct": 1,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 101,
+          "mean_input_tokens": 218,
+          "mean_output_tokens": 33,
+          "mean_seconds": 0.8211806551553309,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        },
+        "C_answer": {
+          "n": 1,
+          "standalone_correct": 1,
+          "correct": 1,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 15,
+          "mean_input_tokens": 244,
+          "mean_output_tokens": 35,
+          "mean_seconds": 0.9213989865966141,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        },
+        "C_structured": {
+          "n": 1,
+          "standalone_correct": 1,
+          "correct": 1,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 35,
+          "mean_input_tokens": 252,
+          "mean_output_tokens": 34,
+          "mean_seconds": 0.8962321383878589,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        },
+        "C_text": {
+          "n": 1,
+          "standalone_correct": 1,
+          "correct": 1,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 101,
+          "mean_input_tokens": 264,
+          "mean_output_tokens": 35,
+          "mean_seconds": 0.9233447113074362,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        }
+      }
+    },
+    "gsm8k": {
+      "A": {
+        "n": 2,
+        "correct": 0,
+        "accepted": 2,
+        "strict_valid": 2,
+        "token_limited": 0,
+        "peak_bytes": 8085011456
+      },
+      "B": {
+        "n": 2,
+        "correct": 1,
+        "accepted": 2,
+        "strict_valid": 2,
+        "token_limited": 0,
+        "peak_bytes": 14540496896
+      },
+      "C": {
+        "n": 2,
+        "correct": 1,
+        "accepted": 2,
+        "strict_valid": 2,
+        "token_limited": 0,
+        "peak_bytes": 6190641664
+      },
+      "L": {
+        "n": 2,
+        "correct": 1,
+        "accepted": 2,
+        "strict_valid": 2,
+        "token_limited": 0,
+        "peak_bytes": 29590664192
+      },
+      "B_C": {
+        "both_valid_disagree": 1,
+        "only_B_correct": 0,
+        "only_C_correct": 0
+      },
+      "handoff": {
+        "B_answer": {
+          "n": 1,
+          "standalone_correct": 0,
+          "correct": 0,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 18,
+          "mean_input_tokens": 168,
+          "mean_output_tokens": 66,
+          "mean_seconds": 1.612360002938658,
+          "strata": {
+            "A_wrong": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        },
+        "B_structured": {
+          "n": 1,
+          "standalone_correct": 0,
+          "correct": 0,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 38,
+          "mean_input_tokens": 178,
+          "mean_output_tokens": 100,
+          "mean_seconds": 2.4400799833238125,
+          "strata": {
+            "A_wrong": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        },
+        "B_text": {
+          "n": 1,
+          "standalone_correct": 0,
+          "correct": 1,
+          "corrected": 1,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "mean_prior_bytes": 97,
+          "mean_input_tokens": 205,
+          "mean_output_tokens": 58,
+          "mean_seconds": 1.42478033201769,
+          "strata": {
+            "A_wrong": {
+              "n": 1,
+              "corrected": 1,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 1,
+              "misled": 0
+            }
+          }
+        },
+        "C_answer": {
+          "n": 1,
+          "standalone_correct": 0,
+          "correct": 0,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 18,
+          "mean_input_tokens": 219,
+          "mean_output_tokens": 70,
+          "mean_seconds": 1.8414660156704485,
+          "strata": {
+            "A_wrong": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        },
+        "C_structured": {
+          "n": 1,
+          "standalone_correct": 0,
+          "correct": 0,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 38,
+          "mean_input_tokens": 227,
+          "mean_output_tokens": 70,
+          "mean_seconds": 1.8394438968971372,
+          "strata": {
+            "A_wrong": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        },
+        "C_text": {
+          "n": 1,
+          "standalone_correct": 0,
+          "correct": 0,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 97,
+          "mean_input_tokens": 249,
+          "mean_output_tokens": 45,
+          "mean_seconds": 1.1882966258563101,
+          "strata": {
+            "A_wrong": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        }
+      }
+    },
+    "ARC-Easy": {
+      "A": {
+        "n": 2,
+        "correct": 2,
+        "accepted": 2,
+        "strict_valid": 2,
+        "token_limited": 0,
+        "peak_bytes": 8091362304
+      },
+      "B": {
+        "n": 2,
+        "correct": 2,
+        "accepted": 2,
+        "strict_valid": 2,
+        "token_limited": 0,
+        "peak_bytes": 14548891648
+      },
+      "C": {
+        "n": 2,
+        "correct": 2,
+        "accepted": 2,
+        "strict_valid": 2,
+        "token_limited": 0,
+        "peak_bytes": 6195184640
+      },
+      "L": {
+        "n": 2,
+        "correct": 2,
+        "accepted": 2,
+        "strict_valid": 2,
+        "token_limited": 0,
+        "peak_bytes": 29598872576
+      },
+      "B_C": {
+        "both_valid_disagree": 0,
+        "only_B_correct": 0,
+        "only_C_correct": 0
+      },
+      "handoff": {
+        "B_answer": {
+          "n": 1,
+          "standalone_correct": 1,
+          "correct": 1,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 15,
+          "mean_input_tokens": 170,
+          "mean_output_tokens": 49,
+          "mean_seconds": 1.2046367097645998,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        },
+        "B_structured": {
+          "n": 1,
+          "standalone_correct": 1,
+          "correct": 1,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 35,
+          "mean_input_tokens": 180,
+          "mean_output_tokens": 38,
+          "mean_seconds": 0.93586550001055,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        },
+        "B_text": {
+          "n": 1,
+          "standalone_correct": 1,
+          "correct": 1,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 94,
+          "mean_input_tokens": 193,
+          "mean_output_tokens": 37,
+          "mean_seconds": 0.911077231168747,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        },
+        "C_answer": {
+          "n": 1,
+          "standalone_correct": 1,
+          "correct": 1,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 15,
+          "mean_input_tokens": 214,
+          "mean_output_tokens": 38,
+          "mean_seconds": 1.002311761956662,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        },
+        "C_structured": {
+          "n": 1,
+          "standalone_correct": 1,
+          "correct": 1,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 35,
+          "mean_input_tokens": 222,
+          "mean_output_tokens": 38,
+          "mean_seconds": 0.9982538470067084,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        },
+        "C_text": {
+          "n": 1,
+          "standalone_correct": 1,
+          "correct": 1,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 94,
+          "mean_input_tokens": 231,
+          "mean_output_tokens": 32,
+          "mean_seconds": 0.8407956208102405,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        }
+      }
+    }
+  },
+  "held_out_generation": {
+    "ARC-Challenge": {
+      "A": {
+        "n": 2,
+        "correct": 2,
+        "accepted": 2,
+        "strict_valid": 2,
+        "token_limited": 0,
+        "peak_bytes": 8099963904
+      },
+      "B": {
+        "n": 2,
+        "correct": 2,
+        "accepted": 2,
+        "strict_valid": 2,
+        "token_limited": 0,
+        "peak_bytes": 14557435904
+      },
+      "C": {
+        "n": 2,
+        "correct": 2,
+        "accepted": 2,
+        "strict_valid": 2,
+        "token_limited": 0,
+        "peak_bytes": 6201567744
+      },
+      "L": {
+        "n": 2,
+        "correct": 2,
+        "accepted": 2,
+        "strict_valid": 2,
+        "token_limited": 0,
+        "peak_bytes": 29609500672
+      },
+      "B_C": {
+        "both_valid_disagree": 0,
+        "only_B_correct": 0,
+        "only_C_correct": 0
+      },
+      "handoff": {
+        "B_answer": {
+          "n": 1,
+          "standalone_correct": 1,
+          "correct": 1,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 15,
+          "mean_input_tokens": 168,
+          "mean_output_tokens": 51,
+          "mean_seconds": 1.2532384041696787,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        },
+        "B_structured": {
+          "n": 1,
+          "standalone_correct": 1,
+          "correct": 1,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 35,
+          "mean_input_tokens": 178,
+          "mean_output_tokens": 51,
+          "mean_seconds": 1.250440494157374,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        },
+        "B_text": {
+          "n": 1,
+          "standalone_correct": 1,
+          "correct": 1,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 100,
+          "mean_input_tokens": 188,
+          "mean_output_tokens": 38,
+          "mean_seconds": 0.9384765499271452,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        },
+        "C_answer": {
+          "n": 1,
+          "standalone_correct": 1,
+          "correct": 1,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 15,
+          "mean_input_tokens": 220,
+          "mean_output_tokens": 42,
+          "mean_seconds": 1.1065620318986475,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        },
+        "C_structured": {
+          "n": 1,
+          "standalone_correct": 1,
+          "correct": 1,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 35,
+          "mean_input_tokens": 228,
+          "mean_output_tokens": 41,
+          "mean_seconds": 1.0799003709107637,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        },
+        "C_text": {
+          "n": 1,
+          "standalone_correct": 1,
+          "correct": 1,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 100,
+          "mean_input_tokens": 238,
+          "mean_output_tokens": 33,
+          "mean_seconds": 0.8713301946409047,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        }
+      }
+    },
+    "gsm8k": {
+      "A": {
+        "n": 2,
+        "correct": 2,
+        "accepted": 2,
+        "strict_valid": 2,
+        "token_limited": 0,
+        "peak_bytes": 8087279616
+      },
+      "B": {
+        "n": 2,
+        "correct": 0,
+        "accepted": 2,
+        "strict_valid": 2,
+        "token_limited": 0,
+        "peak_bytes": 14544089088
+      },
+      "C": {
+        "n": 2,
+        "correct": 1,
+        "accepted": 2,
+        "strict_valid": 2,
+        "token_limited": 0,
+        "peak_bytes": 6191737856
+      },
+      "L": {
+        "n": 2,
+        "correct": 2,
+        "accepted": 2,
+        "strict_valid": 2,
+        "token_limited": 0,
+        "peak_bytes": 29593481216
+      },
+      "B_C": {
+        "both_valid_disagree": 1,
+        "only_B_correct": 0,
+        "only_C_correct": 1
+      },
+      "handoff": {
+        "B_answer": {
+          "n": 1,
+          "standalone_correct": 0,
+          "correct": 0,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 20,
+          "mean_input_tokens": 185,
+          "mean_output_tokens": 45,
+          "mean_seconds": 1.1069126301445067,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        },
+        "B_structured": {
+          "n": 1,
+          "standalone_correct": 0,
+          "correct": 0,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 40,
+          "mean_input_tokens": 195,
+          "mean_output_tokens": 45,
+          "mean_seconds": 1.1049531740136445,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        },
+        "B_text": {
+          "n": 1,
+          "standalone_correct": 0,
+          "correct": 0,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 96,
+          "mean_input_tokens": 215,
+          "mean_output_tokens": 45,
+          "mean_seconds": 1.1062447717413306,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        },
+        "C_answer": {
+          "n": 1,
+          "standalone_correct": 0,
+          "correct": 1,
+          "corrected": 1,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "mean_prior_bytes": 20,
+          "mean_input_tokens": 228,
+          "mean_output_tokens": 39,
+          "mean_seconds": 1.0350921503268182,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 1,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 1,
+              "misled": 0
+            }
+          }
+        },
+        "C_structured": {
+          "n": 1,
+          "standalone_correct": 0,
+          "correct": 1,
+          "corrected": 1,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "mean_prior_bytes": 40,
+          "mean_input_tokens": 236,
+          "mean_output_tokens": 39,
+          "mean_seconds": 1.0267012282274663,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 1,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 1,
+              "misled": 0
+            }
+          }
+        },
+        "C_text": {
+          "n": 1,
+          "standalone_correct": 0,
+          "correct": 1,
+          "corrected": 1,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "mean_prior_bytes": 96,
+          "mean_input_tokens": 251,
+          "mean_output_tokens": 39,
+          "mean_seconds": 1.026081879157573,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 1,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 1,
+              "misled": 0
+            }
+          }
+        }
+      }
+    },
+    "ARC-Easy": {
+      "A": {
+        "n": 2,
+        "correct": 2,
+        "accepted": 2,
+        "strict_valid": 2,
+        "token_limited": 0,
+        "peak_bytes": 8091588608
+      },
+      "B": {
+        "n": 2,
+        "correct": 2,
+        "accepted": 2,
+        "strict_valid": 2,
+        "token_limited": 0,
+        "peak_bytes": 14547890176
+      },
+      "C": {
+        "n": 2,
+        "correct": 2,
+        "accepted": 2,
+        "strict_valid": 2,
+        "token_limited": 0,
+        "peak_bytes": 6195341824
+      },
+      "L": {
+        "n": 2,
+        "correct": 2,
+        "accepted": 2,
+        "strict_valid": 2,
+        "token_limited": 0,
+        "peak_bytes": 29599171584
+      },
+      "B_C": {
+        "both_valid_disagree": 0,
+        "only_B_correct": 0,
+        "only_C_correct": 0
+      },
+      "handoff": {
+        "B_answer": {
+          "n": 1,
+          "standalone_correct": 1,
+          "correct": 1,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 15,
+          "mean_input_tokens": 196,
+          "mean_output_tokens": 64,
+          "mean_seconds": 1.5657121469266713,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        },
+        "B_structured": {
+          "n": 1,
+          "standalone_correct": 1,
+          "correct": 1,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 35,
+          "mean_input_tokens": 206,
+          "mean_output_tokens": 60,
+          "mean_seconds": 1.4682569541037083,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        },
+        "B_text": {
+          "n": 1,
+          "standalone_correct": 1,
+          "correct": 1,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 111,
+          "mean_input_tokens": 219,
+          "mean_output_tokens": 43,
+          "mean_seconds": 1.060254440177232,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        },
+        "C_answer": {
+          "n": 1,
+          "standalone_correct": 1,
+          "correct": 1,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 15,
+          "mean_input_tokens": 246,
+          "mean_output_tokens": 46,
+          "mean_seconds": 1.2104634009301662,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        },
+        "C_structured": {
+          "n": 1,
+          "standalone_correct": 1,
+          "correct": 1,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 35,
+          "mean_input_tokens": 254,
+          "mean_output_tokens": 46,
+          "mean_seconds": 1.2110718819312751,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        },
+        "C_text": {
+          "n": 1,
+          "standalone_correct": 1,
+          "correct": 1,
+          "corrected": 0,
+          "misled": 0,
+          "accepted": 1,
+          "strict_valid": 1,
+          "delta_ci95": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_prior_bytes": 111,
+          "mean_input_tokens": 266,
+          "mean_output_tokens": 35,
+          "mean_seconds": 0.9237755048088729,
+          "strata": {
+            "A_correct": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            },
+            "A_high": {
+              "n": 1,
+              "corrected": 0,
+              "misled": 0
+            }
+          }
+        }
+      }
+    }
+  },
+  "online": {
+    "ARC-Challenge/S2": {
+      "n": 1,
+      "correct": 1,
+      "median_end_to_end_seconds": 1.2245412021875381,
+      "resident_peak_bytes": 28733883392
+    },
+    "ARC-Challenge/S3": {
+      "n": 1,
+      "correct": 1,
+      "median_end_to_end_seconds": 1.2206113538704813,
+      "resident_peak_bytes": 28733883392
+    },
+    "gsm8k/S3": {
+      "n": 1,
+      "correct": 1,
+      "median_end_to_end_seconds": 1.7920799679122865,
+      "resident_peak_bytes": 28735199232
+    },
+    "gsm8k/S2": {
+      "n": 1,
+      "correct": 1,
+      "median_end_to_end_seconds": 1.78911178605631,
+      "resident_peak_bytes": 28735199232
+    },
+    "ARC-Easy/S2": {
+      "n": 1,
+      "correct": 1,
+      "median_end_to_end_seconds": 1.2928161793388426,
+      "resident_peak_bytes": 28739014656
+    },
+    "ARC-Easy/S3": {
+      "n": 1,
+      "correct": 1,
+      "median_end_to_end_seconds": 1.293271095957607,
+      "resident_peak_bytes": 28739014656
+    },
+    "ARC-Challenge/L": {
+      "n": 1,
+      "correct": 1,
+      "median_end_to_end_seconds": 1.7034748229198158,
+      "resident_peak_bytes": 29591384064
+    },
+    "gsm8k/L": {
+      "n": 1,
+      "correct": 1,
+      "median_end_to_end_seconds": 3.1182648479007185,
+      "resident_peak_bytes": 29593481216
+    },
+    "ARC-Easy/L": {
+      "n": 1,
+      "correct": 1,
+      "median_end_to_end_seconds": 1.660543188918382,
+      "resident_peak_bytes": 29599171584
+    }
+  },
+  "wall_seconds": 357.24017378827557,
+  "scratch": "/public/home/zhaowb2024/projects/si252/llm-formal/bf16.onKQCB/smoke/gpu-osvmghg2"
+}

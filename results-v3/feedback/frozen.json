@@ -1,0 +1,22 @@
+{
+  "development_rows_sha256": "297b7d4967ebec28dbd5639a354e193b243a270d30101ad4b2a4524f24b4fe55",
+  "implementation_sha256": {
+    "feedback.py": "060f286c9f24d9d0c0148beee3e4b31d94b338b50cbcbd409d35c9e2b61819e2",
+    "core.py": "bac64c267285521c9764756aac17b89ce60a40e7089790f9f8a475195694ce44",
+    "reviews.py": "0201db25e846e7c66da8f776bd41acc88e431f9285ab68ac3dfed0e3050b2e1d"
+  },
+  "budget": [
+    5,
+    6
+  ],
+  "baseline_prices": [
+    0.01,
+    0.0
+  ],
+  "minimum_training_support": 10,
+  "thresholds": {
+    "diagnosis": null,
+    "answer": null,
+    "structured": null
+  }
+}

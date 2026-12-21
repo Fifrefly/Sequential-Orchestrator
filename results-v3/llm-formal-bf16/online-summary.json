@@ -1,0 +1,56 @@
+{
+  "ARC-Challenge/S2": {
+    "n": 12,
+    "correct": 11,
+    "median_end_to_end_seconds": 1.2569808391854167,
+    "resident_peak_bytes": 28745141248
+  },
+  "ARC-Challenge/S3": {
+    "n": 12,
+    "correct": 11,
+    "median_end_to_end_seconds": 1.2596972526516765,
+    "resident_peak_bytes": 28745141248
+  },
+  "gsm8k/S2": {
+    "n": 12,
+    "correct": 2,
+    "median_end_to_end_seconds": 2.445330496877432,
+    "resident_peak_bytes": 28747266048
+  },
+  "gsm8k/S3": {
+    "n": 12,
+    "correct": 2,
+    "median_end_to_end_seconds": 2.4495973279699683,
+    "resident_peak_bytes": 28747266048
+  },
+  "ARC-Easy/S2": {
+    "n": 12,
+    "correct": 12,
+    "median_end_to_end_seconds": 1.2568759329151362,
+    "resident_peak_bytes": 28751429632
+  },
+  "ARC-Easy/S3": {
+    "n": 12,
+    "correct": 12,
+    "median_end_to_end_seconds": 1.2563889150042087,
+    "resident_peak_bytes": 28751429632
+  },
+  "ARC-Challenge/L": {
+    "n": 12,
+    "correct": 10,
+    "median_end_to_end_seconds": 1.5277425479143858,
+    "resident_peak_bytes": 29607332864
+  },
+  "gsm8k/L": {
+    "n": 12,
+    "correct": 4,
+    "median_end_to_end_seconds": 2.543345828074962,
+    "resident_peak_bytes": 29598273536
+  },
+  "ARC-Easy/L": {
+    "n": 12,
+    "correct": 12,
+    "median_end_to_end_seconds": 1.7262480242643505,
+    "resident_peak_bytes": 29615186944
+  }
+}

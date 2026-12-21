@@ -1,0 +1,81 @@
+{
+  "A_blind": {
+    "n": 32,
+    "strict_valid": 31,
+    "strict_correct": 31,
+    "replay_valid": 32,
+    "replay_correct": 32,
+    "invalid_at_token_limit": 0,
+    "format_breakdown": {
+      "valid": 31,
+      "bare option text": 1
+    }
+  },
+  "B_blind": {
+    "n": 32,
+    "strict_valid": 6,
+    "strict_correct": 4,
+    "replay_valid": 32,
+    "replay_correct": 23,
+    "invalid_at_token_limit": 0,
+    "format_breakdown": {
+      "bare option text": 26,
+      "valid": 6
+    }
+  },
+  "C_blind": {
+    "n": 32,
+    "strict_valid": 5,
+    "strict_correct": 5,
+    "replay_valid": 28,
+    "replay_correct": 24,
+    "invalid_at_token_limit": 0,
+    "format_breakdown": {
+      "fenced label": 12,
+      "missing required fields": 3,
+      "fenced option text": 9,
+      "valid": 5,
+      "fenced unmatched answer": 1,
+      "bare option text": 2
+    }
+  },
+  "handoff_answer": {
+    "n": 32,
+    "strict_valid": 30,
+    "strict_correct": 23,
+    "replay_valid": 32,
+    "replay_correct": 25,
+    "invalid_at_token_limit": 0,
+    "format_breakdown": {
+      "valid": 30,
+      "bare option text": 2
+    }
+  },
+  "handoff_structured": {
+    "n": 32,
+    "strict_valid": 28,
+    "strict_correct": 22,
+    "replay_valid": 31,
+    "replay_correct": 24,
+    "invalid_at_token_limit": 0,
+    "format_breakdown": {
+      "valid": 28,
+      "bare option text": 3,
+      "bare unmatched answer": 1
+    }
+  },
+  "handoff_text": {
+    "n": 32,
+    "strict_valid": 21,
+    "strict_correct": 18,
+    "replay_valid": 21,
+    "replay_correct": 18,
+    "invalid_at_token_limit": 0,
+    "format_breakdown": {
+      "valid": 21,
+      "json: Extra data": 9,
+      "json: Expecting ',' delimiter": 1,
+      "missing confidence": 1
+    }
+  }
+}

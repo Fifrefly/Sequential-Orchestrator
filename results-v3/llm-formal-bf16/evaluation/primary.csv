@@ -1,0 +1,7 @@
+task,comparator,n,delta,low,high,corrected,misled,predicted_dev_delta
+ARC-Challenge,S2,256,0.0,0.0,0.0,0,0,0.0
+ARC-Challenge,L,256,-0.02734375,-0.05859375,0.00390625,5,12,
+gsm8k,S2,256,0.0,0.0,0.0,0,0,0.0
+gsm8k,L,256,-0.13671875,-0.1953125,-0.078125,14,49,
+ARC-Easy,S2,128,0.0,0.0,0.0,0,0,0.0
+ARC-Easy,L,128,-0.0078125,-0.0390625,0.0234375,2,3,

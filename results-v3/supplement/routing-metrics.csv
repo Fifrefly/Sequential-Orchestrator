@@ -1,0 +1,13 @@
+task,message,terminal,n,a_alone,locked,adaptive,delta,lower,upper,switched,wins,losses,selected_threshold_locked,selected_threshold_adaptive,adaptive_b_calls,locked_b_calls,adaptive_compute,locked_compute,adaptive_bytes,locked_bytes,pair_oracle
+ARC-Challenge,basic,vote,256,232,232,232,0.0,0.0,0.0,0,0,0,0.0,0.0,0,0,10,10.0,15.015625,15.015625,232
+ARC-Challenge,basic,calibrated,256,232,232,232,0.0,0.0,0.0,0,0,0,0.0,0.0,0,0,10,10.0,15.015625,15.015625,232
+ARC-Challenge,rich,vote,256,232,232,232,0.0,0.0,0.0,0,0,0,0.0,0.0,0,0,10,10.0,27.01171875,27.01171875,232
+ARC-Challenge,rich,calibrated,256,232,232,232,0.0,0.0,0.0,0,0,0,0.0,0.0,0,0,10,10.0,27.01171875,27.01171875,232
+gsm8k,basic,vote,256,54,55,55,0.0,0.0,0.0,0,0,0,0.0,0.0,0,0,10,10.0,18.7109375,18.7109375,56
+gsm8k,basic,calibrated,256,54,55,55,0.0,0.0,0.0,0,0,0,-1.0,-1.0,256,256,14,14.0,19.4375,19.4375,64
+gsm8k,rich,vote,256,54,55,55,0.0,0.0,0.0,0,0,0,0.0,0.0,0,0,10,10.0,29.25390625,29.25390625,56
+gsm8k,rich,calibrated,256,54,62,62,0.0,0.0,0.0,0,0,0,0.0,0.04,0,0,10,10.0,29.25390625,29.25390625,69
+ARC-Easy,basic,vote,128,123,123,123,0.0,0.0,0.0,0,0,0,0.0,0.0,0,0,10,10.0,15.0078125,15.0078125,123
+ARC-Easy,basic,calibrated,128,123,123,123,0.0,0.0,0.0,0,0,0,0.0,0.0,0,0,10,10.0,15.0078125,15.0078125,123
+ARC-Easy,rich,vote,128,123,123,123,0.0,0.0,0.0,0,0,0,0.0,0.0,0,0,10,10.0,27,27.0,123
+ARC-Easy,rich,calibrated,128,123,123,123,0.0,0.0,0.0,0,0,0,0.0,0.0,0,0,10,10.0,27,27.0,123
