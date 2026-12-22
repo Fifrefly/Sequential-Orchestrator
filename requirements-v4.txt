@@ -1,0 +1,6 @@
+# Versions used for the recorded CPU run on Windows with Python 3.13.6.
+numpy==2.3.3
+scipy==1.16.2
+scikit-learn==1.8.0
+matplotlib==3.10.6
+pytest==9.2.0
