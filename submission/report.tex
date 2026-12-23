@@ -1,288 +1,734 @@
 % !TeX program = lualatex
-% Fandol needs embedded ToUnicode maps in PDF viewers without external CMaps.
-\RequirePackage{iftex}
-\RequireLuaTeX
-\documentclass[UTF8,11pt,a4paper,fontset=fandol]{ctexart}
-\usepackage[margin=23mm,top=23mm,bottom=23mm,headheight=15pt]{geometry}
-\usepackage{amsmath,amssymb,graphicx,booktabs,xcolor,fancyhdr,caption,tabularx,hyperref}
-\definecolor{ink}{HTML}{16384F}
-\definecolor{teal}{HTML}{006D70}
-\definecolor{mute}{HTML}{465D6E}
-\definecolor{wash}{HTML}{EDF5F5}
-\hypersetup{colorlinks=true,urlcolor=teal,linkcolor=ink,citecolor=teal,
-  pdftitle={计算与通信预算下异构小模型的序贯编排：何时值得根据首答重选专家？}}
-\pagestyle{fancy}\fancyhf{}
-\fancyhead[L]{\small\color{ink}\textbf{SI252}\quad 强化学习课程项目}
-\fancyhead[R]{\small\color{mute}异构模型协作\quad / \quad 序贯决策}
-\fancyfoot[L]{\footnotesize\color{mute}Sequential Orchestration of Heterogeneous Small Models}
-\fancyfoot[R]{\small\color{ink}\thepage\quad/\quad\pageref*{lastpage}}
-\setlength{\parindent}{0pt}\setlength{\parskip}{4pt}
-\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.20}
-\setlength{\abovedisplayskip}{6pt}\setlength{\belowdisplayskip}{6pt}
-\ctexset{section={format=\Large\bfseries\color{ink}\raggedright,beforeskip=3pt,afterskip=6pt},
-subsection={format=\large\bfseries\color{teal}\raggedright,beforeskip=8pt,afterskip=3pt}}
-\captionsetup{hypcap=false,font=small,labelfont=bf,skip=4pt}
+\documentclass{article}
+\usepackage{iclr2027_conference,times}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,booktabs,graphicx,tabularx}
+\usepackage{microtype}
+\usepackage{hyperref}
+\usepackage{url}
+
 \graphicspath{{../results/analysis/figures/}{../results/routing/figures/}}
-\newcommand{\fig}[3]{\par\begingroup\centering
-  \includegraphics[width=#1\linewidth]{#2.pdf}\par
-  \captionof{figure}{#3}\endgroup}
-\newcommand{\src}[1]{\par\vfill{\footnotesize\color{mute}\textbf{证据}\quad\texttt{\detokenize{#1}}\par}}
-\newcommand{\insight}[1]{\par\smallskip\begingroup\setlength{\fboxsep}{9pt}%
-  \colorbox{wash}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\color{ink}#1}}\par\endgroup\smallskip}
 \newcommand{\E}{\mathbb{E}}
-\newcommand{\topic}[1]{\par{\bfseries\color{teal}#1}\quad}
-\raggedbottom
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi: #1}}
+\hypersetup{
+  hidelinks,
+  pdftitle={When Does Feedback Change Which Expert to Ask Next?},
+  pdfsubject={SI252 Reinforcement Learning Project -- Sequential Orchestration of Heterogeneous Small Models under Compute and Communication Budgets}
+}
+
+\title{When Does Feedback Change\\Which Expert to Ask Next?}
+\author{Anonymous authors}
+% \iclrfinalcopy
+
 \begin{document}
-{\large\bfseries\color{teal}计算与通信预算下异构小模型的序贯编排\par}
-{\fontsize{22}{31}\selectfont\bfseries\color{ink}何时值得根据首答重选专家？\par}
-{\large\color{mute}When Does Feedback Change Which Expert to Ask Next?\par}
-\medskip
-\textbf{摘要}\quad
-面对同一道题，几个小模型可能各自知道一部分答案。若编排器不知道谁擅长这道题，互补性就未必能转化为准确率。我们把专家调用建模为付费获取信息的序贯决策，比较逐题预算内的准确率、平均计算、消息开销和净效用。通过精确规划找出可达上限，再用强化学习和真实任务区分信息不足、资源不足与学习损失。
+\maketitle
 
-\insight{\textbf{核心发现}\quad 在三专家构造中，以预先锁定路线的平均计算和通信为上限，允许根据首答重新选人，最优准确率从 86.35\% 升至 89.41\%。当资源放宽时可达 94\%，超过设定的 90\% 单模型。真实评论与语言任务没有显示稳定的重选净收益。}
+\begin{abstract}
+An expert's first answer can reveal that a second opinion is worth the cost.
+Does it also reveal \emph{whom} to ask? We isolate this decision by comparing
+two policies that can both choose an initial route and stop early. Only one
+can change the next expert after seeing the first answer. In a three-expert
+model, we solve for the optimal policies under hard per-question budgets.
+Capping mean compute and communication at the levels used by the best
+precommitted policy, we find that adaptive selection raises accuracy from
+86.35\% to 89.41\%. With looser caps it reaches 94\%, above a simulated
+single model at 90\%. The gains do not consistently carry over to real tasks.
+On in-domain reviews, switching experts corrects three errors and introduces
+three others. On 640 language benchmark questions, both policies follow
+identical routes and return identical answers.
+\end{abstract}
 
-\section{把“协作有效”拆成三个可检验的问题}
-两次调用机会下，直接问一位专家可以得到答案；先诊断却只能得到题型。三次机会下，即使已经诊断过，第一位专家也可能暴露题目难度或专长不匹配。我们分别考察何时停止、如何安排首条路线，以及读到首答后是否还值得调整下一位专家。
+\section{Three decisions in sequential expert selection}
+\label{sec:intro}
 
-\begin{center}
-\begin{tabularx}{\linewidth}{@{}lXl@{}}
+When can a network of heterogeneous small models answer more questions
+correctly than a single large model under the same compute and communication
+budgets? Even when the experts' strengths complement one another, the
+network must identify which expert is most likely to help on each question.
+
+Suppose expert A gives an uncertain answer. If B is at least as helpful as C
+whenever A is uncertain, a policy can commit to B in advance and use A's
+reply to decide whether to continue. Changing the next expert becomes valuable
+only if some replies favor B and others favor C. This distinction matters
+when each call consumes both compute and communication.
+
+Model cascades can save inference costs by stopping early, and routing can
+tailor the choice of model to each question
+\citep{chen2023,dekoninck2026}. We separate these decisions from the choice
+of a follow-up expert. Table~\ref{tab:policies} defines four nested policy
+classes. Within each experiment, all four use the same budgets, message format,
+and final decision rule. Each class contains the preceding one, so the optimal
+value cannot decrease. Policies fitted to finite data can rank differently on a test
+set. A larger model L serves as an external benchmark and is unavailable to
+the network. We compare accuracy against L only when both systems are feasible.
+
+\begin{table}[htbp]
+\caption{Decisions available to each policy class. A diagnosis provides information about the question before the first expert answers.}
+\label{tab:policies}
+\centering
+\begin{tabularx}{\linewidth}{@{}llX@{}}
 \toprule
-策略类 & 编排器可做的决定 & 与上一层的差别\\\midrule
-S0 固定全程 & 开始前决定完整顺序与长度 & 固定基准\\
-S1 固定可停 & 顺序不变，看到消息可以提前结束 & 停止时机\\
-S2 初始路由 & 可先诊断，再锁定专家顺序；仍可早停 & 首次选人\\
-S3 动态重选 & 每次收到答复后，可停或另选合法专家 & 反馈选人\\
+Class & Decision added & Policy \\
+\midrule
+S0 & Fixed sequence & Choose the full order and length in advance. \\
+S1 & Early stopping & Keep the order but allow any reply to trigger a stop. \\
+S2 & Initial routing & Choose an order after an optional diagnosis. The policy can still stop early. \\
+S3 & Adaptive selection & After each reply, stop or choose any feasible next expert. \\
 \bottomrule
 \end{tabularx}
-\end{center}
-同一实验内各策略共享预算、消息格式与终止判别规则。已知分布下策略类嵌套，最优值不降；有限数据拟合后，测试成绩不必维持这一顺序。单模型 L 是外部对照，网络无权调用。只有双方都可行时，才比较谁更准确。
+\end{table}
 
-例如，A 的答复表明当前答案可能错误，而 B 在所有此类题上都至少与 C 一样擅长。S2 已可根据 A 的反馈决定是否继续问 B。此时反馈可能很有用，却不需要 S3 的换人权限。
+With two calls, a diagnosis leaves room for just one answer. With three,
+the first expert can also report how well the diagnosis fits the question.
+We derive the value of diagnosis in Section~\ref{sec:diagnosis} and the value
+of changing experts in Sections~\ref{sec:selection} and~\ref{sec:resources}.
+The two simulations use different experts and signals, so their respective
+accuracies of 92.1\% and 94\% describe different problems. We then measure
+where learned policies lose accuracy and test whether real messages help
+select a better expert.
 
-\subsection{贡献与范围}
-模型级联可以节约推理成本，初始路由可以按题选人。我们的比较保留这两项能力，单独识别反馈的增量价值。第 2 节研究诊断的成本边界，第 3、4 节给出重选判据与等资源证书，第 5 节定位学习损失，第 6、7 节在真实任务上检验机制。两种仿真采用不同专家与信号，不能把 92.1\% 和 94\% 解读为同一任务上的算法进步。
-\src{docs/research/protocol.md, docs/research/findings.md, results/README.md}
+\section{When is a diagnosis worth its cost?}
+\label{sec:diagnosis}
 
-\newpage
-\section{诊断何时有用，获胜又要付出多少通信？}
-\subsection{部分可观测的双预算决策}
-真值 $Y$ 与题型 $Z$ 独立，$Y$ 为均匀二元变量。每个节点只用一次。编排器只看到已付费的消息、动作和余额；每次调用前检查计算、通信、节点余额及期限。两专家实验的隐藏状态 $s=(Y,Z,X_A,X_B)$ 有 16 种，$X_i$ 为预先生成的潜在答案。利用观测似然做贝叶斯更新 $b'(s)\propto b(s)P(o\mid s,a,x)$。给定历史 $x$、合法调用集 $\mathcal F(x)$ 和单次用量 $(k_a,d_a)$，
-\[
- V^*(x)=\max\left\{\max_y P(Y=y\mid x),\
- \max_{a\in\mathcal F(x)}\left[\E_o V^*(x,a,o)-\lambda_c k_a-\lambda_m d_a\right]\right\}.
-\]
-无合法调用时只能停止。零价格求准确率；否则最大化 $U=A-\lambda_c\E K-\lambda_m\E D$。逐题硬约束在两种目标中都生效。主要设定不计公共题面分发、查表与调度。
+\subsection{Partial observability and two resource budgets}
 
-\subsection{两步解析边界}
-专家在匹配和不匹配题型上的正确率为 $m\pm h$，均不低于 $1/2$。记主类比例为 $p_0\ge1/2$，诊断标签正确率为 $q_0\ge1/2$。无核验、任意两步均可行时，最优固定专家精度 $F=m+h(2p_0-1)$。收到少数类标签后仅当 $(1-p_0)q_0>p_0(1-q_0)$ 才改选。两位专家冲突时，仅主类专家正确与仅另一位正确的概率差为 $2h(2p_0-1)$，故固定双专家也无法突破 $F$。于是
-\[
- A^*=F+2h(q_0-p_0)_+,\qquad \Delta U_{\rm diagnosis}=2h(q_0-p_0)_+-\kappa ,
-\]
-其中 $\kappa$ 是额外诊断成本。这区分了改变动作、值得付费和超过 L 三件事。
+We model expert calls as a finite-horizon partially observable decision
+process \citep{kaelbling1998}. The binary label $Y$ is uniform and independent
+of the question type $Z$. In the two-expert experiment the hidden state
+$s=(Y,Z,X_A,X_B)$ has 16 possibilities, where $X_A,X_B$ are potential answers
+drawn before the first call. The orchestrator observes only the actions,
+messages it has paid for, and remaining budgets. Each node can be used once.
+Before calling a node, the orchestrator checks the compute cap $C$,
+communication cap $M$, local node budgets, and call limit $H$.
 
-\fig{1}{E2_adaptive_gains}{两专家实验：自适应规划相对可早停固定顺序、贪心和 L 的准确率差（百分点）。灰格为 L 不可行。18 个双方可行的预算点中，12 个网络更准，其中 6 个必须允许自适应。}
+For a public history $x$, taking action $a$ and observing $o$ updates the
+belief according to $b'(s)\propto b(s)P(o\mid s,a,x)$. Write $\mathcal F(x)$
+for the feasible calls and $(k_a,d_a)$ for the compute and communication
+consumed by a call. The optimal value satisfies
+\begin{equation}
+  V^*(x)=\max\left\{\max_y P(Y=y\mid x),\
+  \max_{a\in\mathcal F(x)}\left[
+  \E_{o\mid x,a}V^*(x,a,o)-\lambda_c k_a-\lambda_m d_a
+  \right]\right\}.
+  \label{eq:bellman}
+\end{equation}
+If no call is feasible, the policy must stop. With zero prices the objective is
+accuracy $A$. Otherwise we maximize utility
+$U=A-\lambda_c\E K-\lambda_m\E D$, where $K$ and $D$ are total compute and
+communication. Both objectives enforce the hard caps on every question.
+We exclude the common costs of distributing the question, table lookup, and
+scheduling.
 
-默认 $m=0.75,h=0.20,p_0=0.5$。可靠诊断的 $q_0=0.9275$，路由准确率 92.1\%，用量 $(3,3)$；L 为 90\%、$(4,1)$。计算价 0.01 时，网络的效用优势在通信价 0.0155 处消失；默认通信价 0.02 下为 $0.831-0.840=-0.009$。完整四节点协议和证明见附录。
-\src{results/routing/tables/adaptation.csv, comparisons.csv, pareto.csv; configs/base.json}
+\subsection{An exact threshold for two calls}
 
-\newpage
-\section{首答能否改变下一位最优专家？}
-\subsection{局部判据：反馈必须改变相对优势}
-固定初始信息 $Z$ 和首位专家，收到首答 $X$ 后只剩一次调用，且合法候选集合不因 $X$ 改变。令 $I_0,I_j$ 分别表示立即停止与追加专家 $j$ 后最终答对的指示量。给定 $(Z,X)$，相对停止的净收益等于纠错概率减诱错概率，再扣期望费用：
-\[
- G_j=P(I_0=0,I_j=1\mid Z,X)-P(I_0=1,I_j=0\mid Z,X)
- -\E[\lambda_c K_j+\lambda_m D_j\mid Z,X].
-\]
-两方都可早停，故取 $g_j=(G_j)_+$。S2 在每个 $Z$ 内预选一人，S3 可逐条消息选人。两者的局部最优值差为
-\[
- \Delta_{\rm local}=\E_{Z,X}\max_jg_j-\E_Z\max_j\E[g_j\mid Z]\ge0.
-\]
-取每组最优的预选者 $j_Z$，该差就是非负量 $\max_j g_j-g_{j_Z}$ 的期望。它为零当且仅当几乎每组都有一位几乎处处最优的共同候选，允许并列。两名备选时，必须在同组内各有正概率严格占优。局部有益仍不等于全局必要，另一条预定路线可能绕过这个分支。
+Each expert has accuracy $m+h$ on its own type and $m-h$ on the other,
+with $m-h\ge 1/2$. Let $p_0\ge 1/2$ be the majority type's probability and
+$q_0\ge 1/2$ the accuracy of the symmetric diagnostic signal. Assume all
+two-call routes are feasible and verification is unavailable. The best fixed
+expert achieves $F=m+h(2p_0-1)$. A minority signal changes the preferred
+expert only if $(1-p_0)q_0>p_0(1-q_0)$. When the experts disagree, the
+probability that only the majority specialist is correct exceeds the reverse
+probability by $2h(2p_0-1)$. Thus asking both in a fixed order cannot improve
+on $F$. With $[z]_+=\max(z,0)$ and incremental diagnostic cost $\kappa$,
+\begin{equation}
+  A^*=F+2h[q_0-p_0]_+,\qquad
+  \Delta U_{\mathrm{diagnosis}}=2h[q_0-p_0]_+-\kappa .
+  \label{eq:diagnosis}
+\end{equation}
+A signal can change the chosen expert even when the accuracy gain falls
+short of its price. Beating L imposes a further requirement.
 
-\subsection{三专家构造与全局胜负}
-D 花费 $(1,1)$ 揭示均匀二元标记 $Z$。容易题占 $1/3$，困难题中标记指向擅长专家的概率为 $p$。A 花费 $(2,2)$ 返回答案和信号，能识别容易题；在困难题上以概率 $q$ 正确报告标记是否匹配。B、C 各花费 $(2,1)$。上限 $(C,M,H)=(5,4,3)$ 禁止同时问三位专家。
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{E2_adaptive_gains.pdf}
+\caption{Accuracy gain in percentage points (pp) from dynamic programming
+over a fixed order with early stopping, a greedy policy, and L in the two-expert
+experiment. Gray cells mark budgets that exclude L. The network beats L at
+12 of the 18 jointly feasible budgets. Six wins require adaptation.}
+\label{fig:diagnosis}
+\end{figure}
 
-\begin{center}
-\begin{tabular}{@{}lrrr@{}}\toprule
-条件正确率 & A & B & C\\\midrule
-容易题 & 96\% & 55\% & 55\%\\
-困难题，B 擅长 & 60\% & 95\% & 55\%\\
-困难题，C 擅长 & 60\% & 55\% & 95\%\\\bottomrule
-\end{tabular}
-\end{center}
-对称错误、均匀真值下，两个二元答案冲突时跟随条件准确率较高者最优。枚举全部首动作后，对 $p,q\in[0.5,1]$，无价格的两步最优为 82\%，三步最优分别为
-\[
+At $m=0.75$, $h=0.20$, and $p_0=0.5$, the more reliable diagnosis
+($q_0=0.9275$) gives 92.1\% accuracy at cost $(3,3)$. L achieves 90\% at
+$(4,1)$. With compute priced at 0.01, the network's utility advantage
+vanishes at a communication price of 0.0155. At the default price of 0.02,
+the utility difference is $0.831-0.840=-0.009$. Figure~\ref{fig:diagnosis}
+shows how the hard caps affect accuracy. Appendix~\ref{app:protocol} gives
+the full four-node protocol and the price analysis.
+
+\section{When does the first answer change the best next expert?}
+\label{sec:selection}
+
+\subsection{A local criterion for changing experts}
+
+Fix the first expert. Let $Z$ denote the information available before its
+reply $X$. Suppose one call remains and the feasible candidates at a given
+$Z$ are the same for every $X$. Let $I_0$ indicate a correct final answer
+if we stop now and $I_j$ a correct final answer if we ask expert $j$.
+Asking $j$ can correct a mistake or turn a correct answer into an error.
+Subtracting the probability of the second event and the expected call cost
+from the probability of the first gives the net gain over stopping,
+\begin{equation}
 \begin{aligned}
- A_{S2}^*&=0.32+\tfrac23\{0.55+0.40p+[0.05(1-p)q-0.35p(1-q)]_+\},\\
- A_{S3}^*&=0.32+\tfrac23[0.55+0.40\max(p,q)].
+G_j(Z,X)={}&P(I_0=0,I_j=1\mid Z,X)-P(I_0=1,I_j=0\mid Z,X)\\
+           &-\E[\lambda_c K_j+\lambda_m D_j\mid Z,X].
 \end{aligned}
-\]
-不问 D 时，困难题的擅长者仍等概率，问 A 与任一备选可达 82\%。问 D 后，S2 预选标记指向者，只在不匹配信号下考虑改采 A，对应式中的正部项。S3 直接根据后验选 B 或 C，匹配率为 $\max(p,q)$。若先问 B 或 C，首答比特不区分类型，因而不优于预定路线。
+\label{eq:gain}
+\end{equation}
+Both policies can stop, so the value of having $j$ available is
+$g_j=[G_j]_+$. S2 chooses one candidate for each $Z$, whereas S3 can
+condition on each reply. The difference in optimal continuation values is
+\begin{equation}
+  \Delta_{\mathrm{local}}
+  =\E_{Z,X}\!\left[\max_j g_j\right]
+  -\E_Z\!\left[\max_j\E[g_j\mid Z]\right]\ge 0 .
+  \label{eq:local}
+\end{equation}
 
-取 $p=0.65,q=0.95$，S2 为 86.35\%，S3 为 94\%。在这族模型中，第三次机会和重选同时是严格胜过 L 的必要条件，当且仅当 $q>0.8$ 且 $A_{S2}^*\le 0.90$。真实自报置信度不能直接当成 $q$。
-\src{docs/research/selection.md, docs/research/feedback-value.md, results/selection/selection.csv}
+To see when equality holds, let $j_Z$ maximize the conditional expectation
+for each $Z$. The gap is the expectation of the nonnegative quantity
+$\max_j g_j-g_{j_Z}$. It is zero exactly when, for almost every $Z$, one
+candidate is optimal for almost every reply, allowing ties. With two
+candidates, a strict gain requires that each be strictly better with positive
+probability within the same group. A local gain can disappear in the global
+comparison if a different precommitted route avoids that branch.
 
-\newpage
-\section{控制资源之后，重选优势还剩多少？}
-主例中 S3 先诊断再问 A，容易题停，困难题按反馈问 B 或 C。若 S2 更常早停，原始精度差就可能包含多调用的收益。以下两种对照分别控制平均预算和逐题用量。
+\subsection{A three-expert model with a global solution}
 
-\subsection{相同平均上限：允许两方自由早停}
-每题前以概率 $w_i$ 抽取合法决策树 $i$，其准确率、平均计算和通信为 $(a_i,c_i,m_i)$。对满足两项平均上限 $(\bar c,\bar m)$ 的任意混合和非负价格 $u,v$，将成本加回得上界
-\[
- \sum_i w_i a_i\le u\bar c+v\bar m+\max_i\{a_i-uc_i-vm_i\}.
-\]
-对候选树求线性规划，用对偶价格做全策略类 DP。若上界高于可行解，就加入更优树。三个环境共 612 次求解，归档最大绝对差为 $3.8\times10^{-15}$。
+A diagnostic node D is available only as the first action. It costs $(1,1)$
+and reveals a uniform binary marker $Z$. One third of questions are easy.
+On hard questions the marker
+points to the better of B and C with probability $p$. Expert A costs $(2,2)$
+and returns an answer and a signal. It identifies easy questions perfectly.
+On hard questions its signal reports whether the marker points to the right
+specialist, with reliability $q$. B and C each cost $(2,1)$.
+The caps $(C,M,H)=(5,4,3)$ allow D and two experts but exclude calling
+all three experts. Table~\ref{tab:experts} gives their conditional accuracies.
 
-\fig{.77}{frontier}{左、右图分别固定平均通信与计算上限为 4。红线仅标示 L 可行的区间。}
-
-\begin{center}
-\begin{tabular}{@{}lrrrl@{}}\toprule
-平均上限（计算，通信） & S2 & S3 & 增益（点） & L\\\midrule
-$(3.8467,3.4233)$，S2 原实耗 &86.35\%&89.41\%&3.06&不可行\\
-$(4,4)$ &86.35\%&90.86\%&4.51&90\%\\
-$(5,4)$ &86.35\%&94.00\%&7.65&90\%\\
-$(4,1)$，L 实耗 &68.33\%&68.33\%&0.00&90\%\\\bottomrule
+\begin{table}[htbp]
+\caption{Expert accuracy conditional on difficulty and specialty in the three-expert model.}
+\label{tab:experts}
+\centering
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Question type & A & B & C \\
+\midrule
+Easy & 96\% & 55\% & 55\% \\
+Hard, B is the specialist & 60\% & 95\% & 55\% \\
+Hard, C is the specialist & 60\% & 55\% & 95\% \\
+\bottomrule
 \end{tabular}
-\end{center}
-第一行 S3 以 $277/350$ 的概率用完整路线，其他题只问 A。平均计算恰好用满，通信为 3.3190。价格 $(33/350,0)$ 下上界与此混合策略相等。
+\end{table}
 
-\subsection{相同逐题用量：固定继续规则}
-双方都走 D、A，容易题停、困难题再问一人，平均用量均为 $(4.3333,3.6667)$。主例仍从 86.35\% 升到 94\%；$p=0.90,q=0.65$ 时两者同为 92.67\%。此处限制了早停权，不能与前表增益相加。
-\src{results/analysis/frontier.csv, mixtures.csv, equal-calls.csv}
+With a uniform truth and symmetric errors, the best response to two conflicting
+binary answers is to follow the expert with higher conditional accuracy.
+Enumerating all first actions for $p,q\in[0.5,1]$ at zero prices gives an
+optimal two-call accuracy of 82\%. With three calls the optima are
+\begin{equation}
+\begin{aligned}
+  A_{\mathrm{S2}}^*
+   &=0.32+\tfrac23\{0.55+0.40p+[0.05(1-p)q-0.35p(1-q)]_+\},\\
+  A_{\mathrm{S3}}^*
+   &=0.32+\tfrac23[0.55+0.40\max(p,q)] .
+\end{aligned}
+\label{eq:global}
+\end{equation}
 
-\newpage
-\section{强化学习在哪一步放弃了价值？}
-\subsection{同日志、同回放的算法对照}
-每个环境取 10 对种子，从 4,000 道训练题均匀采样合法动作。表格 Double Q 和 DDQN 共用日志与回放索引，在线选动作、冻结估值，每 50 次更新同步。每档用独立的 1,000 题验证集从四个检查点按精度、低计算、低通信择优，再对已知分布精确积分。
+Without D, either specialist is equally likely to be best on a hard question.
+A followed by either specialist attains $0.96/3+2(0.75)/3=0.82$. After D,
+S2 commits to the indicated specialist. Only a mismatch signal can make it
+prefer A's answer, giving the positive part in Eq.~\eqref{eq:global}.
+S3 uses the posterior to choose B or C and selects the right specialist
+with probability $\max(p,q)$. Starting with B or C cannot improve on a
+precommitted route because the first answer bit reveals nothing about type.
 
-\begin{center}
-\begin{tabular}{@{}lrrrl@{}}\toprule
-环境 & 转移数 & 表格法 & DDQN & 配对差及 95\% 区间（点）\\\midrule
-主例 &49,152&81.57\%&82.28\%&$-0.71\ [-2.58,0.94]$\\
-主例 &344,064&90.41\%&84.38\%&$+6.04\ [3.04,8.73]$\\
-低信号 &344,064&90.44\%&91.29\%&$-0.85\ [-2.56,0.88]$\\
-边界 &344,064&84.27\%&82.95\%&$+1.33\ [-1.81,3.74]$\\\bottomrule
-\end{tabular}
-\end{center}
-配对差为表格减 DDQN，按种子重采样 2,000 次，不能据此断言稳定胜过 L。主例长训练表格法多用 0.077 计算和 0.1885 通信。两档是同一次训练的两个阶段。
+In the main case, $p=0.65$ and $q=0.95$, S2 attains 86.35\% and S3 attains
+94\%. In this family, a third call and adaptive selection are both necessary
+to strictly beat L exactly when $q>0.8$ and $A_{\mathrm{S2}}^*\le 0.90$.
+The parameter $q$ measures the reliability of a specific match signal.
+A model's self-reported confidence need not measure this probability.
 
-\subsection{沿实际访问的历史分解差距}
-每个动作的损失为 $\delta(x,a)=V^*(x)-Q^*(x,a)$。将 $Q^*$ 展开成即时奖励与下一最优价值的条件期望，逐步相消得到
-\[
- V^*(x_0)-V^\pi(x_0)=\E_\pi\sum_{t=0}^{T}\delta(x_t,a_t).
-\]
-先比较停止和继续，再比较诊断与专家、具体人选；停止时另记最终答案错误造成的价值差。各项互斥且非负。此分解定位决策损失，不预测替换一个模块后的因果效果。
+\section{How much of the gain survives resource controls?}
+\label{sec:resources}
 
-\fig{.71}{losses}{五项损失（百分点）。低信号和边界分别取 $(p,q)=(0.90,0.65)$ 和 $(0.65,0.80)$。}
+In the main case, S3 calls D and then A, stops on easy questions, and asks
+B or C on hard ones. If S2 stops more often, S3 might gain accuracy simply
+by making more calls. We control resource use in two ways.
 
-主例长训练时，DDQN 有 7 个种子首步诊断，表格法有 10 个。DDQN 损失 9.62 点，诊断与后续选人占 6.99 点，主要损失发生在收集信息阶段。
-\src{results/analysis/paired.csv, losses.csv, attribution.csv, nodes.csv}
+\subsection{Equal mean caps with unrestricted early stopping}
 
-\newpage
-\section{真实任务：有正确备选，为什么还选不到？}
-\subsection{评论分类：初始路由有益，重选收益抵消}
-在多领域情感数据上按词袋去重。书籍、DVD、电子产品分别训练朴素贝叶斯专家，厨房用品整域留出。基础训练、编排训练、验证、同域测试分别为 2,935、1,176、588、1,177 条。诊断器预测领域；专家发送二元答案及置信度是否达到 0.8。计算按特征数折算，通信按比特计。策略只读取已获得的消息。
+Before each question, sample a feasible decision tree $i$ with probability
+$w_i$. Write $(a_i,c_i,m_i)$ for its accuracy, mean compute, and mean
+communication. For any mixture satisfying mean caps $(\bar c,\bar m)$ and
+any nonnegative prices $u,v$, adding back the priced resources gives
+\begin{equation}
+  \sum_i w_i a_i\le u\bar c+v\bar m+\max_i\{a_i-uc_i-vm_i\}.
+  \label{eq:bound}
+\end{equation}
+We solve a linear program over candidate trees and use its dual prices to
+maximize the last term over the full policy class by dynamic programming.
+If the upper bound exceeds the feasible value, we add the improving tree.
+Across 612 solves in three environments, the largest absolute gap between
+the two values was $3.8\times10^{-15}$.
 
-\begin{center}
-\begin{tabular}{@{}lrrrl@{}}\toprule
-同域，上限 $(5,6)$ & 准确率 & 计算 & 通信 & 相对上层增益及 95\% 区间（点）\\\midrule
-S0 固定 &78.16\%&5.00&6.00&基线\\
-S1 早停 &78.16\%&4.09&5.09&$0.00\ [0.00,0.00]$\\
-S2 路由 &80.63\%&3.12&4.12&$+2.46\ [0.76,4.16]$\\
-S3 重选 &80.63\%&3.12&4.12&$0.00\ [-0.42,0.42]$\\\bottomrule
-\end{tabular}
-\end{center}
-S2 相对 S1 纠正 68 条、诱错 39 条。S3 仅在 17 条改变人选，纠正和诱错各 3 条。整域留出的 1,978 条上，首次路由差缩至 0.15 点，区间跨零。高容量逻辑回归 L 在 $(5,6)$ 下不可行；放宽至 $(60,8)$ 时，同域 S3 为 81.31\%，L 为 83.60\%。
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.86\linewidth]{frontier.pdf}
+\caption{Optimal accuracy under mean resource caps in the main case.
+The left panel fixes mean communication at or below 4 and the right panel
+fixes mean compute at or below 4. The dashed line covers only budgets
+where L is feasible. All paths obey the per-question caps.}
+\label{fig:frontier}
+\end{figure}
 
-\subsection{真实语言模型：分开候选集与可达上限}
-A、B、C 分别为 Qwen3-4B-Instruct-2507、Mistral-7B-Instruct-v0.3、SmolLM3-3B，L 为 Qwen3-14B。单卡 L40、BF16，生成上限 192 个新 token。按归一题干去重；ARC-Challenge 与 GSM8K 各用 160 题训练、32 题开发，ARC-Easy 复用前者的冻结策略。独立回答按题缓存；D 是题干长度分档，冲突由训练排名决胜。
+\begin{table}[htbp]
+\caption{Optimal accuracy at common mean caps. Gain is S3 minus S2 in
+percentage points. L requires four units of compute and one of communication.}
+\label{tab:caps}
+\centering
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Mean caps $(\bar c,\bar m)$ & S2 & S3 & Gain (pp) & L \\
+\midrule
+$(3.8467,3.4233)$, S2 usage & 86.35\% & 89.41\% & 3.06 & Infeasible \\
+$(4,4)$                   & 86.35\% & 90.86\% & 4.51 & 90\% \\
+$(5,4)$                   & 86.35\% & 94.00\% & 7.65 & 90\% \\
+$(4,1)$, L usage          & 68.33\% & 68.33\% & 0.00 & 90\% \\
+\bottomrule
+\end{tabular*}
+\end{table}
 
-\begin{center}
-\begin{tabular}{@{}lrrrrrl@{}}\toprule
-测试集 & 题数 & 并集 & 事后上限 & S2/S3 & L & S3 减 L，点 [95\% 区间]\\\midrule
-ARC-Challenge &256&244&232&232&239&$-2.73\ [-5.86,0.39]$\\
-GSM8K &256&74&56&54&89&$-13.67\ [-19.53,-7.81]$\\
-ARC-Easy &128&126&124&123&124&$-0.78\ [-3.91,2.34]$\\\bottomrule
-\end{tabular}
-\end{center}
-“并集”指至少一位小模型正确的题数。“事后上限”用测试标签在既定特征、预算和投票规则内枚举最优策略，S2 与 S3 在这批题上相等；它不是独立测试分数。冻结策略则在 640 题上逐题路径和答案都一致。区间按题配对重采样，包含零不表示等效。
+At S2's mean usage (Table~\ref{tab:caps}), S3 takes the full adaptive
+route with probability $277/350$ and asks only A otherwise. The mixture
+uses the entire compute allowance and 3.3190 units of communication.
+At prices $(33/350,0)$, Eq.~\eqref{eq:bound} certifies its optimality.
+Figure~\ref{fig:frontier} shows why the comparison with L depends on the
+budget. At L's own consumption, both networks fall to 68.33\%.
 
-\topic{两种不同的限制}ARC-Challenge 中，A 的 24 个错误有 12 个存在正确备选，但 A 全在高置信度档，两票冲突仍选 A，主预算又不够三人同时回答。GSM8K 中，独立答案并集只有 74 题，连知道谁答对的选择器也追不上 L 的 89 题。引入上下文重新生成会改变这一上限。
-\src{results/benchmarks/reviews/paired.csv; llm-formal-bf16/evaluation/primary.csv}
+\subsection{Equal per-question usage with a fixed stopping rule}
 
-\newpage
-\section{额外通信带来的是选人信息，还是另一种读法？}
-\subsection{固定首位专家，只改变选人时可见的信息}
-分别固定 A、B 或 C 先作答，再从其余两人中选一位。裁决器与消息格式固定，路由器从仅看诊断，到顺次增加首答、置信度和解释特征。用四折交叉拟合构造左右路线的正确性差，按验证表现从 693 个候选中冻结 33 条规则。该回顾性分析检验选人，不比较早停，也不估计压缩消息的效果。
+Both policies call D and A, stop on easy questions, and ask one more expert
+on hard questions. Each uses $(4.3333,3.6667)$ on average. In the main case,
+switching from S2 to S3 still raises accuracy from 86.35\% to 94\%.
+At $p=0.90,q=0.65$, both achieve 92.67\%. This comparison restricts early
+stopping, so its gain cannot be added to the gain under equal mean caps.
 
-\fig{.76}{feedback}{各任务最高特征层级相对仅用诊断的增益。点和区间为实测结果，另标出预测收益。逐项区间针对冻结策略下的题目抽样，不含重新训练和选模的不确定性。}
+\section{Where do learned policies lose accuracy?}
+\label{sec:learning}
 
-39 个非基线对照中，23 个从未改选，其余 16 个至少改选一次；39 个逐项 95\% 区间全部包含零。同域评论 A 加置信度后改选 410 次，纠错和诱错各 27 次。GSM8K 以 B 开始并加入解释特征后改选 23 次，纠正 3 次、诱错 6 次。换人频率不能代替净纠错收益。
+\subsection{Paired training on the same replay batches}
 
-\subsection{固定收件人：先控制上游输出顺序}
-原 GSM8K 子集的 64 题中，C 独立答对 8 题，读 A 的答案与解释后答对 45 题。但 12 份解释前文已超过 192 字节，且多数纠错题的正确数字已在 A 的解释末尾。我们另取 64 道无重叠新题，用 A40、相同生成长度和贪心解码，改变回答字段的先后顺序。
+We compare tabular Double Q-learning and a double deep Q-network (DDQN)
+\citep{watkins1992,vanhasselt2016}. For each of ten paired seeds per
+environment, we sample feasible actions uniformly on 4,000 training questions.
+Both learners share the logged transitions and replay indices. An online
+estimator selects the action and a frozen target evaluates it. We synchronize
+the estimators every 50 updates.
 
-\begin{center}
-\begin{tabular}{@{}lrrrr@{}}\toprule
-新题输出协议 & A 答对 & L 答对 & A 交接 C（含回退） & 实际调用 C\\\midrule
-先答后解释 &19&28&35&41\\
-先解释后答 &56&41&56&50\\\bottomrule
-\end{tabular}
-\end{center}
-前文限制 144 字节，预留 48 字节回传；超长或空解释回退到 A。先解释后答时，50 次交接的答案都与 A 相同。只用 A 平均少花 1.10 秒生成时间。这是输出协议的效果，不能归功于动态换人。
-\src{results/analysis/feedback.csv; results/benchmarks/gsm-a40/gsm-paired.csv}
+At each of two stages of the same training run, we select among four
+checkpoints on an independent validation set of 1,000 questions. We rank
+checkpoints by accuracy, breaking ties by lower compute and then lower
+communication. We evaluate each selected policy exactly under the known
+distribution. Table~\ref{tab:learning} compares the main case with two
+controls. The low-signal case has $p=0.90$ and $q=0.65$, so S2 is already
+optimal. The boundary case has $p=0.65$ and $q=0.80$, so S3 ties L at 90\%.
 
-\newpage
-\section{结论、适用范围与可复核性}
-\insight{\textbf{对课程问题的回答}\quad 当专家的错误互补、付费消息能指出下一位更有价值的专家、预算允许走完相应路线、终止规则能采用新答案且学习者能找到该路线时，小模型网络可能比单个大模型更准。更高准确率不意味着更低开销，也不意味着更高净效用。}
+\begin{table}[htbp]
+\caption{Mean accuracy over ten paired seeds. Differences are tabular minus
+DDQN in percentage points, with 95\% intervals from 2,000 paired bootstrap
+resamples of seeds. We compute differences before rounding.}
+\label{tab:learning}
+\centering
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Case & Transitions & Tabular & DDQN & Difference & 95\% interval \\
+\midrule
+Main       & 49,152  & 81.57\% & 82.28\% & $-0.71$ & $[-2.58,0.94]$ \\
+Main       & 344,064 & 90.41\% & 84.38\% & $+6.04$ & $[3.04,8.73]$ \\
+Low signal & 344,064 & 90.44\% & 91.29\% & $-0.85$ & $[-2.56,0.88]$ \\
+Boundary   & 344,064 & 84.27\% & 82.95\% & $+1.33$ & $[-1.81,3.74]$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
 
-\subsection{区分三类失败，才能决定下一步改什么}
-\begin{center}
-\begin{tabularx}{\linewidth}{@{}lXX@{}}\toprule
-限制 & 如何识别 & 对应证据\\\midrule
-候选答案不足 & 若只能从已有答案中择一，先看至少一人正确的并集 & GSM8K 原协议下并集 74，L 答对 89；需要改变可用答案\\
-可见信息或预算不足 & 固定判别器和预算，比较 S2、S3 的可达值，检查分支能否翻转原判 & ARC 有正确备选，但固定投票和预算下无法充分利用\\
-学习损失 & 对同一分布比较最优策略与学习策略，再沿访问路径分解差距 & 三专家主例 DDQN 在诊断和后续选人环节损失最大\\\bottomrule
+After 344,064 transitions in the main case, the tabular policy gains
+6.04 points over DDQN while using 0.077 more units of compute and 0.1885
+more units of communication on average. In the low-signal and boundary
+cases, both intervals include zero. Even in the main case, the interval
+measures a difference between learners. It leaves open whether either
+learner reliably beats L.
+
+\subsection{Decomposing the gap along visited histories}
+
+For action $a$ at history $x$, let $\delta(x,a)=V^*(x)-Q^*(x,a)$.
+Expanding $Q^*$ as the expected immediate reward plus the optimal value at
+the next history makes the intermediate values cancel. With the terminal
+decision at time $T$ and zero value thereafter,
+\begin{equation}
+ V^*(x_0)-V^\pi(x_0)=\E_\pi\!\left[\sum_{t=0}^{T}\delta(x_t,a_t)\right].
+ \label{eq:loss}
+\end{equation}
+At each history we first compare stopping with continuing. If the policy
+continues, we compare diagnosis with asking an expert and then evaluate
+the choice of the first or a later expert. If it stops, we measure the
+loss from its final prediction. These five nonnegative components partition
+the gap along the policy's own trajectories. They do not predict the causal
+effect of replacing a single component.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.79\linewidth]{losses.pdf}
+\caption{Five sources of accuracy loss relative to the optimum. High denotes
+the main case $(p,q)=(0.65,0.95)$, Low denotes $(0.90,0.65)$, and Boundary
+denotes $(0.65,0.80)$. Labels give the total loss in percentage points.}
+\label{fig:losses}
+\end{figure}
+
+In the main case after longer training, DDQN starts with a diagnosis in
+seven of ten runs, compared with all ten for the tabular learner.
+Diagnosis and follow-up selection together account for 6.99 of DDQN's
+9.62 lost points (Figure~\ref{fig:losses}). Most of the gap arises while
+the policy is still gathering information.
+
+\section{Can a policy use a correct alternative on real tasks?}
+\label{sec:tasks}
+
+\subsection{Sentiment classification across review domains}
+
+We deduplicate the multi-domain sentiment data of \citet{blitzer2007}
+by bag-of-words representation. We train separate naive Bayes experts on
+books, DVDs, and electronics, holding out the kitchen domain entirely.
+The splits contain 2,935 reviews for training the base models, 1,176 for
+training the orchestrator, 588 for validation, and 1,177 for in-domain
+testing. D predicts the domain. Each expert returns a binary label and a
+bit indicating confidence of at least 0.8. We measure compute by feature
+count and communication in bits. Policies see only the messages they have
+obtained.
+
+\begin{table}[htbp]
+\caption{In-domain reviews under caps of 5 compute units and 6 bits.
+Resource use is averaged over questions. Each accuracy difference compares
+a policy with the preceding row in percentage points.}
+\label{tab:reviews}
+\centering
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Policy & Accuracy & Compute & Bits & Difference & 95\% interval \\
+\midrule
+S0 Fixed       & 78.16\% & 5.00 & 6.00 & --- & --- \\
+S1 Early stop  & 78.16\% & 4.09 & 5.09 & $0.00$ & $[0.00,0.00]$ \\
+S2 Routed      & 80.63\% & 3.12 & 4.12 & $+2.46$ & $[0.76,4.16]$ \\
+S3 Adaptive    & 80.63\% & 3.12 & 4.12 & $0.00$ & $[-0.42,0.42]$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Initial routing corrects 68 errors and introduces 39 relative to S1
+(Table~\ref{tab:reviews}). S3 changes the expert on just 17 reviews,
+correcting three errors and introducing three. On the 1,978 held-out kitchen
+reviews, the initial routing gain shrinks to 0.15 points and its interval
+includes zero. The larger logistic regression model L exceeds the $(5,6)$
+budget. At $(60,8)$, S3 reaches 81.31\% in-domain accuracy and L reaches
+83.60\%.
+
+\subsection{Language models and the limits of answer selection}
+
+We use Qwen3-4B-Instruct-2507 (A), Mistral-7B-Instruct-v0.3 (B),
+SmolLM3-3B (C), and Qwen3-14B (L). We run BF16 inference on a single L40
+with a limit of 192 new tokens. After deduplicating normalized question
+stems, we use 160 training and 32 development questions each for
+ARC-Challenge and GSM8K. ARC-Easy reuses the frozen ARC-Challenge policy.
+We cache independent answers by question. D reports a question-length bin,
+and a ranking learned on the training set breaks ties in the vote.
+
+\begin{table}[htbp]
+\caption{Correct answers under the main language model budget. Union counts
+questions that at least one small model answers correctly. Oracle gives
+the best post hoc count in either policy class. S2 and S3 have the same
+frozen score. The last two columns report S3 minus L in percentage points.}
+\label{tab:language}
+\centering
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+Test set & $n$ & Union & Oracle & S2/S3 & L & Gap & 95\% interval \\
+\midrule
+ARC-Challenge & 256 & 244 & 232 & 232 & 239 & $-2.73$ & $[-5.86,0.39]$ \\
+GSM8K         & 256 & 74  & 56  & 54  & 89  & $-13.67$ & $[-19.53,-7.81]$ \\
+ARC-Easy      & 128 & 126 & 124 & 123 & 124 & $-0.78$ & $[-3.91,2.34]$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The oracle in Table~\ref{tab:language} uses test labels to enumerate
+policies under the specified features, budget, and voting rule. S2 and S3
+have equal oracle values on these samples. Only the frozen policies give
+held-out scores. They take identical paths and return identical answers on
+all 640 questions. We bootstrap paired questions for the intervals.
+An interval containing zero does not establish equivalence.
+
+\paragraph{Two limits on accuracy.}
+On ARC-Challenge, another expert is correct on 12 of A's 24 errors. Yet A
+always reports high confidence, the vote favors A in a two-way disagreement,
+and the main budget rules out asking all three experts. On GSM8K, even a
+selector that knows which independent answer is correct can solve only 74
+questions, short of L's 89. Generating a new answer with additional context
+can change this ceiling.
+
+\section{What does extra communication change?}
+\label{sec:feedback}
+
+\subsection{Varying the information available to the router}
+
+We fix A, B, or C as the first expert and require the router to pick one
+of the other two. We keep the final decision rule and message format fixed.
+Starting from the diagnosis alone, we successively add features of the first
+answer, its confidence, and, for language tasks, its explanation. Four-fold
+cross-fitting estimates the difference in correctness between the two
+follow-up routes. We select and freeze 33 rules from 693 candidates using
+validation performance. This retrospective analysis isolates expert choice.
+It leaves early stopping and message compression untested.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.92\linewidth]{feedback.pdf}
+\caption{Change in accuracy relative to routing by diagnosis alone, using
+all available features for each task and first expert. Points and intervals
+show observed gains alongside predicted gains. The pointwise 95\% intervals
+capture question sampling with fixed policies. They exclude uncertainty
+from retraining and model selection.}
+\label{fig:feedback}
+\end{figure}
+
+Of 39 comparisons against the baseline, 23 never change the selected
+expert and 16 do so at least once. All 39 pointwise 95\% intervals include
+zero. Figure~\ref{fig:feedback} shows the richest feature set for each task.
+On in-domain reviews starting with A, the router with access to confidence
+switches experts 410 times, correcting 27 errors and introducing 27.
+On GSM8K starting with B, the router with explanation features switches
+23 times, correcting three errors and introducing six. Frequent switching
+alone says little about net accuracy.
+
+\subsection{Fixing the recipient and varying the order of the output fields}
+
+On an initial subset of 64 GSM8K questions, C solves eight independently
+and 45 after reading A's answer and explanation. However, 12 forwarded
+messages already exceed 192 bytes, and the correct number appears near the
+end of A's explanation on most corrected questions. We therefore test
+whether changing the order in which A generates its answer and explanation
+can recover the gain.
+
+We use 64 new, nonoverlapping questions, a single A40, greedy decoding,
+and the same 192-token generation limit. We allow 144 bytes for the message
+to C and reserve 48 bytes for the reply. When the message is too long or
+the explanation is empty, the system falls back to A's answer.
+
+\begin{table}[htbp]
+\caption{Output order on 64 new GSM8K questions. The first three numeric
+columns count correct answers. The handoff score includes fallback to A.}
+\label{tab:order}
+\centering
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Output order & A alone & L alone & A $\to$ C & Calls to C \\
+\midrule
+Answer before explanation & 19 & 28 & 35 & 41 \\
+Explanation before answer & 56 & 41 & 56 & 50 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+When explanations come first, C returns the same answer as A on all 50
+handoffs (Table~\ref{tab:order}). Using A alone saves 1.10 seconds of
+generation time on average. The gain in this comparison comes from the
+output protocol. The recipient never changes.
+
+\section{Discussion and limitations}
+\label{sec:discussion}
+
+A network of small models can outperform a larger model when the experts
+make complementary errors, their messages identify the right expert to ask,
+and the budget permits that route. The final decision rule must be able to
+use the new answer, and a learner must discover the route. Even then,
+higher accuracy can come with higher communication costs and lower utility.
+Table~\ref{tab:diagnostics} distinguishes three reasons why a network can
+fall short.
+
+\begin{table}[htbp]
+\caption{Three possible limits on the accuracy of a small-model network.}
+\label{tab:diagnostics}
+\centering
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Limiting factor & Diagnostic & Evidence \\
+\midrule
+Candidate answers &
+Count questions with any correct candidate before choosing among them. &
+The GSM8K union covers 74 questions, compared with 89 for L. \\
+\addlinespace
+Information or budget &
+Compare S2 and S3 under the same budget and check whether a new answer can change the vote. &
+On ARC-Challenge, the vote and call budget leave correct alternatives unused. \\
+\addlinespace
+Learning &
+Compare the learned policy with the optimum on the same distribution and trace the gap by decision. &
+DDQN loses most accuracy at diagnosis and follow-up selection in the main case. \\
+\bottomrule
 \end{tabularx}
-\end{center}
+\end{table}
 
-\subsection{真实系统的成本证据}
-语言任务中 D、A、B、C、L 的计算单位为 1、5、8、4、15，属于调用成本代理，不代表芯片实测。主预算为 15 单位计算、192 字节、3 次动作。ARC 两项的 S3 都只问 A，用 5 单位计算和 26 字节，L 用 15 和 26；GSM8K 为 6.98 和 38.21，L 为 15 和 28.03。少用计算不能直接推成总体更快。
+\subsection{Cost measurements}
+For the language tasks we assign D, A, B, C, and L compute costs of 1, 5,
+8, 4, and 15 units. These are proxies for the cost of calls. The main
+budget allows 15 compute units, 192 bytes, and three actions. On both ARC
+tasks S3 asks only A, using 5 units and 26 bytes, compared with L's 15 units
+and 26 bytes. On GSM8K the corresponding averages are 6.98 units and 38.21
+bytes for S3 and 15 units and 28.03 bytes for L.
 
-每次独立回答预留 48 字节，诊断预留 1 字节。仅按计算和期限枚举，五档预算下最长合法路径的预留量已低于通信上限。因此这些结果能比较传输量，不能识别收紧通信上限的因果效应。在线计时每任务每策略仅 12 题，不用于推断大规模部署速度。
+We reserve 48 bytes per independent answer and one byte for diagnosis.
+Across all five budgets, even the longest route allowed by compute and
+the call limit reserves fewer bytes than the communication cap. We can
+compare bytes sent, but these experiments cannot identify what tightening
+the communication cap would do. Lower compute usage need not imply lower
+latency. Online timing covers only 12 questions per task and policy, too
+few to infer deployment speed at scale.
 
-\subsection{研究定位与局限}
-本研究以部分可观测决策和信息价值为出发点。相较只比较固定级联或初始路由，我们让两方共享早停和终止权，刻画重选的独立作用。没有在相同模型库重训外部路由器，不主张优于已有通用方法。真实测试只涉及有限任务、模型、提示与特征，构造分布的连续边界没有在真实任务得到直接验证。
+\subsection{Scope of the comparison}
+Using a common stopping option and final decision rule isolates the value
+of changing the next expert. We did not retrain external routers on the same
+model pool, so the comparison cannot establish superiority to general
+routing methods. The real tasks cover a limited set of models, prompts, and
+features. Whether the continuous thresholds in our synthetic models hold
+on real tasks remains open.
 
-\topic{复核口径}主表使用同一轮归档。跨环境重新训练时，7 个长训练 DDQN 种子的精度改变，主例均值从 84.38\% 变为 83.62\%。同机使用重构前后实现复核这些种子，策略、检查点和准确率一致；跨环境差异原因未定。两次训练的主例结论方向一致，不合并区间。
-\src{docs/reproducibility.md, docs/research/evidence-audit.md, results/analysis/README.md}
+\subsection*{AI use statement}
+We used generative AI to translate the original Chinese manuscript into
+English, edit the prose, format the paper in \LaTeX{}, and check and format
+the references.
 
-\newpage
-\section*{附录\quad 模型细节、边界与复现}
-\subsection*{A\quad 两专家的完整协议}
-节点 D、A、B、V 的本地计算余额为 $(1,2,2,1)$，默认逐题上限 $(6,5,4)$。基础和可靠诊断共用 D，成本分别为 $(1,1)$ 与 $(1,2)$。识别率 $r=0.95$、传输翻转率 $\eta=0.15$ 或 $0.025$，有效可靠度为 $r(1-\eta)+(1-r)\eta$。A、B 各消耗 $(2,1)$。条件正确率为 $a,b$ 时，以概率 $g$ 共用均匀随机数，联合正确率为 $(1-g)ab+g\min(a,b)$，默认 $g=0.30$。
+\subsection*{Reproducibility statement}
+The main comparisons use a single archive of runs.
+Appendix~\ref{app:protocol} specifies the simulation protocol,
+Appendix~\ref{app:robustness} reports sensitivity checks, and
+Appendix~\ref{app:archive} identifies the supporting files and documents
+differences across training environments.
 
-V 消耗 $(1,2)$，只能核验最近答案，正确时通过率 $\alpha=0.85$，错误时 $\beta=0.30$。若最后一次调用核验后验正确率为 $s\ge1/2$ 的候选，拒绝时仅当 $(1-s)(1-\beta)>s(1-\alpha)$ 才翻转，等价于 $s<14/17$。若还能继续问人，此阈值不再概括核验价值。
+\bibliographystyle{iclr2027_conference}
+\bibliography{report}
 
-\topic{不可胜证书}免费揭示题型和两个答案，再允许任选一次核验，得到原协议上界。专长差 $h=0.10$ 时，在 $g=0,1$ 上分别为 87.3625\% 和 85.75\%。固定决策规则的准确率对 $g$ 仿射，最优值是凸上包络，因此中间也不能超过 90\%。
+\clearpage
+\appendix
+\section{Two-expert protocol and bounds}
+\label{app:protocol}
 
-\topic{价格边界}固定计算价 0.01，通信价 $t$。可靠诊断路线与 L 的效用差为 $0.031-2t$。在 $0$ 和 $0.02$ 两端，枚举与 DP 均确认该路线最优。最优差为凸函数，被弦线和该路线夹住，因此区间内恰为该直线。在 $0.02,0.12$ 两端最优差均负，凸性排除第二次翻转。故在研究范围内唯一交点是 0.0155。
+\paragraph{Nodes and correlated errors.}
+D, A, B, and the verifier V have local compute budgets of $(1,2,2,1)$.
+The default per-question caps are $(C,M,H)=(6,5,4)$. The basic and
+reliable diagnoses use the same node D and cost $(1,1)$ and $(1,2)$,
+respectively. With recognition probability $r=0.95$ and a transmission
+flip probability $\eta$ of 0.15 or 0.025, the effective reliability is
+$r(1-\eta)+(1-r)\eta$. Each expert costs $(2,1)$. Given conditional
+accuracies $a,b$, the experts share a uniform random draw with probability
+$g$ and draw independently otherwise. With $g=0.30$ by default, their joint
+probability of being correct is
+\[
+  P(X_A=Y,X_B=Y\mid Z)=(1-g)ab+g\min(a,b).
+\]
 
-\subsection*{B\quad 稳健性与训练目标}
-在两专家 198 组环境中，51 组由两步放宽到四步后精度上升，但没有因此首次超过 90\%。三专家扫描 945 组，210 组需三次机会和重选方能严格超过 L；网格比例不是自然发生率。主例把难度标记误报率从 0 提到 10\%、20\%，S3 从 94\% 降到 90.43\%、86.87\%。此时重选仍可能有用，但不足以胜出。
+\paragraph{Verification.}
+V costs $(1,2)$ and can check only the most recent answer. It accepts
+a correct answer with probability $\alpha=0.85$ and an incorrect one with
+probability $\beta=0.30$. Suppose the final available call verifies a
+candidate with posterior correctness probability $s\ge 1/2$. After a
+rejection, flipping the answer strictly improves accuracy exactly when
+\[
+  (1-s)(1-\beta)>s(1-\alpha)
+  \quad\Longleftrightarrow\quad s<\frac{14}{17}.
+\]
+If another call is possible, this threshold alone no longer determines
+the value of verification.
 
-两专家表格 Q-learning 用公开历史索引状态，调用奖励为负费用、终止奖励为答对指示量，折扣为 1。默认十种子下，直接优化效用与优化精度都达到 92.1\%，但平均调用从 2.800 降到 2.113，统一效用从 0.79700 升至 0.82762。跨预算的共享 DDQN 则没有稳定超过按合法路径选择的独立策略。
+\paragraph{An upper bound below L.}
+Revealing the type and both potential answers for free and allowing one
+verification of either answer gives an upper bound on the original protocol.
+At $h=0.10$, the bound is 87.3625\% for $g=0$ and 85.75\% for $g=1$.
+Each fixed decision rule has accuracy affine in $g$. The maximum over
+rules is convex, so the bound stays below 90\% throughout $[0,1]$.
 
-\subsection*{C\quad 参考与核验入口}
-{\small
-Kaelbling, Littman \& Cassandra (1998), \href{https://doi.org/10.1016/S0004-3702(98)00023-X}{Planning and Acting in Partially Observable Stochastic Domains}；
-Watkins \& Dayan (1992), \href{https://www.gatsby.ucl.ac.uk/~dayan/papers/wd92.html}{Q-learning}；
-van Hasselt et al. (2016), \href{https://arxiv.org/abs/1509.06461}{Deep Reinforcement Learning with Double Q-learning}；
-Chen et al. (2023), \href{https://arxiv.org/abs/2305.05176}{FrugalGPT}；
-Dekoninck et al., \href{https://arxiv.org/abs/2410.10347}{A Unified Approach to Routing and Cascading for LLMs}；
-Blitzer et al. (2007), \href{https://aclanthology.org/P07-1056/}{Biographies, Bollywood, Boom-boxes and Blenders}。
-\par}
-\src{make check; docs/research/literature.md; docs/reproducibility.md}
-\label{lastpage}
+\paragraph{Communication price.}
+With compute priced at 0.01 and communication at $t$, the utility
+advantage of the reliable diagnosis route over L is
+\[
+  U_{\mathrm{route}}-U_{\mathrm L}
+  =(0.921-0.90)-0.01(3-4)-t(3-1)=0.031-2t.
+\]
+Enumeration and dynamic programming both certify this route as optimal at $t=0$ and
+$t=0.02$. The optimal advantage is convex in $t$, bounded above by the
+chord between the endpoints and below by the route's own linear advantage.
+The two bounds coincide. At $t=0.02$ and $t=0.12$ the optimal advantage
+is negative, so convexity excludes a second crossing between them. The
+unique break-even price in the range studied is 0.0155.
+
+\section{Sensitivity and training objectives}
+\label{app:robustness}
+
+Increasing the call limit from two to four improves accuracy in 51 of
+198 two-expert settings. In none does the increase produce a first win
+over 90\%. In the three-expert sweep, 210 of 945 settings require both a
+third call and adaptive selection to strictly beat L. These counts describe
+the chosen grid. They do not estimate how frequently these conditions occur
+in practice. In the main case, raising the difficulty reporting error rate
+from zero to 10\% and then 20\% reduces S3 accuracy from 94\% to 90.43\%
+and 86.87\%, respectively. Selection can still help even when S3 loses to L.
+
+Two-expert tabular Q-learning indexes states by public history, uses a
+discount factor of one, charges the negative call cost at each request,
+and awards a terminal indicator for a correct answer. In the default
+ten-seed experiment, optimizing accuracy and optimizing utility both yield
+92.1\% accuracy. Switching to the utility objective reduces mean calls from
+2.800 to 2.113 and raises utility at common prices from 0.79700 to 0.82762.
+Across budgets, a shared DDQN does not consistently outperform separate
+policies selected by route feasibility.
+
+\clearpage
+\section{Reproducing the comparisons}
+\label{app:archive}
+
+\subsection{Cross-platform checks}
+Retraining in a different environment changes accuracy for seven long-run
+DDQN seeds across the three settings. The main-case mean shifts from
+84.38\% on Windows to 83.62\% on macOS. For these seeds, the implementations before and after
+refactoring produce the same policies, checkpoints, and accuracies when
+run on the same machine. The cause of the cross-platform discrepancy
+remains unresolved. In both runs, tabular Double Q-learning outperforms
+DDQN in the main case after 344,064 transitions. We keep their intervals
+separate.
+
+\subsection{Evidence by section}
+Run \texttt{make check} from the repository root to verify the archived
+results. The reproduction guide is in \path{docs/reproducibility.md}.
+The following paths are relative to the repository root.
+
+\begin{description}
+\raggedright
+\item[Study design.] See \path{docs/research/} for \path{protocol.md},
+  \path{findings.md}, \path{literature.md}, and \path{evidence-audit.md}.
+  The results index is \path{results/README.md}.
+\item[Diagnosis.] See \path{configs/base.json} and the files
+  \path{adaptation.csv}, \path{comparisons.csv}, and \path{pareto.csv}
+  in \path{results/routing/tables/}.
+\item[Expert selection.] See \path{docs/research/selection.md},
+  \path{docs/research/feedback-value.md}, and
+  \path{results/selection/selection.csv}.
+\item[Resource controls and learning.] In \path{results/analysis/},
+  \path{frontier.csv}, \path{mixtures.csv}, and \path{equal-calls.csv}
+  record the resource comparisons. The learning analysis uses
+  \path{paired.csv}, \path{losses.csv}, \path{attribution.csv}, and
+  \path{nodes.csv}. See also \path{results/analysis/README.md}.
+\item[Reviews and language models.] Under \path{results/benchmarks/},
+  see \path{reviews/paired.csv} and
+  \path{llm-formal-bf16/evaluation/primary.csv}.
+\item[Feedback and output order.] See \path{results/analysis/feedback.csv}
+  and \path{results/benchmarks/gsm-a40/gsm-paired.csv}.
+\end{description}
+
 \end{document}
