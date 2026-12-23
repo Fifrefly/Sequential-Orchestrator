@@ -1,5 +1,0 @@
-Sat Dec 19 15:45:31 UTC 2026
-name, memory.total [MiB], driver_version
-Tesla M40 24GB, 23040 MiB, 580.178.04
-Loading A: Qwen3-4B-Instruct-2507 (fp16)
-Loading B: Mistral-7B-Instruct-v0.3 (fp16)

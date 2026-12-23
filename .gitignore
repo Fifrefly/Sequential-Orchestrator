@@ -1,8 +1,18 @@
 __pycache__/
 .pytest_cache/
 .venv/
-results-v2/audit/
-results-v2/runs/
+.DS_Store
+.env
+.env.*
+!.env.example
+results/routing/audit/
+results/routing/runs/
+results/benchmarks/**/*.err
+results/benchmarks/**/*.out
+results/benchmarks/**/*.log
+results/benchmarks/**/*.id
+/runs/
+/.ruff_cache/
 results-repro/
 results-quick/
 submission/*.aux
@@ -11,3 +21,5 @@ submission/*.log
 submission/*.fls
 submission/*.fdb_latexmk
 submission/*.xdv
+/archive/
+/tests/

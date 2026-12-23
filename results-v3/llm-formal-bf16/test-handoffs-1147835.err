@@ -1,13 +1,0 @@
-[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
-Loading weights:   0%|          | 0/291 [00:00<?, ?it/s]Loading weights:   4%|▍         | 13/291 [00:00<00:02, 114.21it/s]Loading weights:  10%|▉         | 28/291 [00:00<00:01, 132.72it/s]Loading weights:  14%|█▍        | 42/291 [00:00<00:01, 130.99it/s]Loading weights:  20%|██        | 59/291 [00:00<00:01, 143.98it/s]Loading weights:  26%|██▌       | 76/291 [00:00<00:01, 151.90it/s]Loading weights:  32%|███▏      | 92/291 [00:00<00:01, 153.23it/s]Loading weights:  37%|███▋      | 108/291 [00:00<00:01, 148.97it/s]Loading weights:  42%|████▏     | 123/291 [00:00<00:01, 143.46it/s]Loading weights:  48%|████▊     | 140/291 [00:00<00:01, 149.59it/s]Loading weights:  54%|█████▍    | 157/291 [00:01<00:00, 153.78it/s]Loading weights:  59%|█████▉    | 173/291 [00:01<00:00, 154.19it/s]Loading weights:  65%|██████▍   | 189/291 [00:01<00:00, 149.79it/s]Loading weights:  70%|███████   | 205/291 [00:01<00:00, 147.06it/s]Loading weights:  76%|███████▌  | 221/291 [00:01<00:00, 149.40it/s]Loading weights:  82%|████████▏ | 238/291 [00:01<00:00, 154.00it/s]Loading weights:  87%|████████▋ | 254/291 [00:01<00:00, 154.46it/s]Loading weights:  93%|█████████▎| 270/291 [00:01<00:00, 148.38it/s]Loading weights:  98%|█████████▊| 285/291 [00:01<00:00, 145.57it/s]Loading weights: 100%|██████████| 291/291 [00:01<00:00, 149.71it/s]
-
-real	29m39.770s
-user	28m58.323s
-sys	0m3.197s
-[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
-Loading weights:   0%|          | 0/326 [00:00<?, ?it/s]Loading weights:   9%|▉         | 30/326 [00:00<00:01, 284.46it/s]Loading weights:  22%|██▏       | 71/326 [00:00<00:00, 355.44it/s]Loading weights:  34%|███▍      | 112/326 [00:00<00:00, 379.43it/s]Loading weights:  48%|████▊     | 156/326 [00:00<00:00, 390.41it/s]Loading weights:  62%|██████▏   | 201/326 [00:00<00:00, 409.48it/s]Loading weights:  74%|███████▍  | 242/326 [00:00<00:00, 409.53it/s]Loading weights:  87%|████████▋ | 283/326 [00:00<00:00, 408.51it/s]Loading weights: 100%|██████████| 326/326 [00:00<00:00, 400.73it/s]
-[transformers] Ignoring clean_up_tokenization_spaces=True for BPE tokenizer TokenizersBackend. The clean_up_tokenization post-processing step is designed for WordPiece tokenizers and is destructive for BPE (it strips spaces before punctuation). Set clean_up_tokenization_spaces=False to suppress this warning, or set clean_up_tokenization_spaces_for_bpe_even_though_it_will_corrupt_output=True to force cleanup anyway.
-
-real	36m59.879s
-user	36m20.391s
-sys	0m2.595s

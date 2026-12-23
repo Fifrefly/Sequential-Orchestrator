@@ -1,87 +1,45 @@
-# SI252 异构小模型的序贯编排
+# 计算与通信预算下的异构模型序贯编排
 
-[书面报告](submission/report.pdf) · [14 页答辩幻灯片](submission/SI252-slides.pptx) · [结果导读](results-v2/RESULTS.md) · [实验配置](configs/base.json)
+[研究报告 PDF](submission/report.pdf) · [LaTeX 源码](submission/report.tex) · [研究结论与推导](docs/research/findings.md) · [复现指南](docs/reproducibility.md) · [结果索引](results/README.md)
 
-在预算固定的二元分类仿真中，系统可以先诊断题型、选择专家并核验答案。精确 DP 求解给定信息协议下的最优策略。表格 Q-learning 从公开历史和奖励学习。全套实验包含 E0–E8、诊断失配 mismatch 和调度开销 robust。
+**已经能按题选路、随时停止时，读完首答再换专家还有多少价值？** 我们在每道题的计算、通信和调用次数上设硬上限，比较固定路线、提前停止、初始路由和根据反馈重新选人的策略。外部大模型 L 只作对照，网络不能调用它。
 
-**默认结果**为 DP 准确率 92.1%，L 为 90%。按默认价格计费时，网络效用 0.831，L 为 0.840。计算上限 4、通信上限 3 时，自适应策略比可早停固定顺序高 10.85 个百分点。结论限于设定的仿真模型。
+## 研究结论
 
-## 环境与快速核验
+- **赢准确率未必赢效用。** 两专家仿真中，可靠诊断后选人达到 92.1%，L 为 90%。网络少用 1 单位计算、多用 2 单位通信；按默认单价计算，效用为 0.831，低于 L 的 0.840。[价格边界与不可胜区域](results/routing/RESULTS.md)
+- **把“继续问”和“换谁问”分开。** 在同一初始信息分组内，如果所有反馈下都有同一位最优候选，重选没有额外价值。三专家构造中，锁定路线的最优准确率为 86.35%；允许重选后在相同平均资源上限下为 89.41%，在较宽的逐题上限下为 94%。若平均上限收紧到 L 的实际消耗，两者都只有 68.33%。[假设与证明](docs/research/feedback-value.md)
+- **最优策略不等于学到的策略。** 同一批日志、10 对种子、344,064 条转移下，主例归档均值为表格 Double Q 90.41%、DDQN 84.38%。对照环境中没有稳定排序。[决策损失与复跑差异](results/analysis/README.md)
+- **真实任务没有稳定的换人净收益。** 同域评论的首次路由提升 2.46 个百分点，再换人纠正 3 条、诱错 3 条。正式语言任务主预算下，两类冻结策略在 640 道题上路径和答案逐题一致。独立的 64 道 GSM8K 新题上，先解释再作答时单模型与交接均答对 56 道。[真实任务与反例](docs/research/evidence-audit.md) · [输出顺序对照](docs/research/supplementary-experiments.md)
 
-从仓库根目录运行。v2 在 Windows、Python 3.13.6 下验证，依赖版本见 requirements-v2.txt。原始 Python 3.12 运行的 requirements.txt 保持不变。可使用独立虚拟环境。
+![三专家模型：固定一项平均预算，改变另一项；L 的虚线仅覆盖可行部分](results/analysis/figures/frontier.png)
 
-```powershell
-python -m pip install -r requirements-v2.txt
-python routing_check.py
-python -m experiments.boundaries
-python -m pytest -q
-```
+两种仿真使用不同的专家和消息协议。图中 S2 在首答前锁定专家顺序，S3 可在首答后改选，双方均可早停。图按平均消耗限制策略，**每条实际路径仍须满足硬预算**。仿真单位、评论的特征容量和语言模型的调用单位不能跨任务换算。
 
-以上命令也适用于 Linux。前两个检查分别验证 1,440 组路由公式与信息上界，以及默认通信价格边界两侧的最优效用。测试另覆盖观测后验、核验临界值、非对称采样、非法动作、种子重复、配对区间与检查点选择。
+## 快速核验
 
-快速运行可只选 E8，输出到新目录。若需单独执行其他实验，将 E8 替换为对应名称，例如 `--suite E2 E6 E7`。
-
-```text
-python -m experiments run --suite E8 --output results-quick --workers 2
-python -m experiments verify --output results-quick --deep
-python -m experiments plot --output results-quick
-```
-
-## 完整复现
-
-第一次使用空的 results-repro 目录，预计需要约 320 MiB 数据空间，另预留 Python 环境和临时文件空间。复跑相同版本可以续跑。切换计算源码、基础配置、Python 或 NumPy 版本时请使用新的输出目录。源码和运行时指纹写入 experiment.json。
-
-**Windows PowerShell**
-
-```powershell
-$env:OPENBLAS_NUM_THREADS = '1'
-$env:OMP_NUM_THREADS = '1'
-python -m experiments run --suite all --output results-repro --workers 8
-python -m experiments verify --output results-repro --deep
-python -m experiments plot --output results-repro
-```
-
-**Linux / Bash**
+在仓库根目录、Python 3.12 环境下执行。以下步骤不下载模型、不访问集群，也不改写研究数据。
 
 ```bash
-export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
-python -m experiments run --suite all --output results-repro --workers 8
-python -m experiments verify --output results-repro --deep
-python -m experiments plot --output results-repro
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m orchestrator.routing.check
+python -m orchestrator.routing.boundaries
+python -m orchestrator.analysis.verify
 ```
 
-`verify` 检查覆盖范围、轨迹编码、抽样偏差、预算单调性和训练记录。`--deep` 另外逐一重放冻结策略，按动作重新记账并核对公开状态、精确和样本指标、所选检查点以及 CSV 内容。完整复现的验收值为 10,990 个比较配置、135 次训练和 13,820 份策略记录。请在运行实验的同一环境中核验，浮点序列化会受运行时影响。
+核验包括 1,440 组解析检查、通信价格交点 0.0155、24 棵最优策略树、612 个线性规划解、120 份学习策略和 54 组反馈实验。要重建数据而非检查存档，请按[复现指南](docs/reproducibility.md)在 `runs/` 中运行。
 
-仓库的 results 是原始 E0–E5 存档。results-v2 是本次运行的表格、图和核验记录。v2 原始 runs 和 audit 目录在本机保留，未放入轻量提交包。独立复现时先执行 run，再对同一个输出目录使用 verify 或 export。默认输出路径是 results-v2，为保护现有记录建议显式指定新目录。
+## 按问题找实现
 
-## 实验索引
-
-| 实验 | 问题 | 主要输出 |
+| 研究问题 | 实现 | 结果与理论 |
 |---|---|---|
-| E0、E1 | 解析边界与先验偏斜 | cells.csv，决策边界图 |
-| E2 | 相同硬预算下的胜负、同精度资源前沿 | adaptation.csv、pareto.csv |
-| E3 | 专长差异与共享错误的影响 | error_correlation.csv、cells.csv |
-| E4 | 通信定价与消融 | E4_price_threshold.pdf、E4_ablation.pdf |
-| E5 | 五种子学习误差、原始 bootstrap 区间 | learning_summary.csv、E5_common.csv |
-| E6 | 相同预算下放宽调用期限与开放核验 | horizons.csv |
-| E7 | 十种子训练与验证并列选择 | E7_resources.csv、E7_common.csv |
-| E8 | 专家能力发生非对称偏移 | asymmetry.csv |
-| mismatch、robust | 诊断参数失配与调度开销 | cells.csv、comparisons.csv |
+| 诊断和核验何时值得付费？ | [routing](orchestrator/routing/) · [参数](configs/base.json) | [路由仿真](results/routing/) · [核验阈值](docs/research/threshold.md) |
+| 何时只有反馈重选才能胜出？ | [selection](orchestrator/selection/) | [封闭解与全局比较](docs/research/selection.md) · [参数扫描](results/selection/) |
+| 学习者能找到路线、迁移到新预算吗？ | [learning](orchestrator/learning/) | [策略与迁移](docs/research/policy-experiments.md) · [训练记录](results/learning/) |
+| 收益来自选人、判别还是消息格式？ | [benchmarks](orchestrator/benchmarks/) · [GPU 作业](jobs/) | [正式任务](docs/research/formal-experiments.md) · [冻结数据](results/benchmarks/) |
+| 如何控制平均开销、分解决策损失？ | [analysis](orchestrator/analysis/) | [证明](docs/research/feedback-value.md) · [最优前沿与逐题分析](results/analysis/) |
 
-E6 的 H2、H3、H4 分别允许最多 2、3、4 次调用，V0 和 V1 表示禁用和允许核验。E7 精度训练的 q0 和 q0_efficient 共用种子 0 的检查点，后者优先选择验证准确率最高且资源价格最低的检查点。末尾加 _bayes 的版本只用于诊断终止预测损失。E8 的 offset 将专家 A 两类能力同时上调、B 同时下调，缺省为零。
+[研究协议](docs/research/protocol.md) · [相关工作](docs/research/literature.md) · [实验数表](docs/research/tables.md) · [课程要求](docs/course/Course_Project.pdf) · [原始提案](docs/course/Proposal.md)
 
-## 逐题导出与报告编译
-
-在完成全部复现后，以下命令各导出 20,000 行。每行含题号、最终预测、正确性、消耗、动作、消息、停止步和节点用量。L 用同一题目的潜在随机数与指定强度比较。仅在可行时导出 L。
-
-```text
-python -m experiments export --output results-repro --experiment E2 --run-id budgets_overhead-0.0_C-4_M-3_objective-accuracy --large-accuracy 0.90 --large-compute 4 --policy dp --csv results-repro/dp.csv
-python -m experiments export --output results-repro --experiment E2 --run-id budgets_overhead-0.0_C-4_M-3_objective-accuracy --large-accuracy 0.90 --large-compute 4 --policy L --csv results-repro/L.csv
-python -m experiments export --output results-repro --experiment E7 --run-id E7_point-default_objective-accuracy --policy q0_efficient --csv results-repro/q0-efficient.csv
-```
-
-报告使用随包的 results-v2/figures 中的矢量图。安装带 ctex 和 Fandol 字体的 TeX Live 后，在 submission 目录执行两次 `xelatex -interaction=nonstopmode -halt-on-error report.tex`。署名与实际贡献分别由 authors.tex 和 contributions.tex 引入。PowerPoint 的标题、表格与讲者备注均可直接编辑。
-
-## 提交包
-
-运行 `python submission/package.py` 可在 submission 下重新生成 SI252-project.zip。压缩包保留代码、38 项测试、报告及其 LaTeX 源文件、可编辑的 14 页幻灯片、15 张 CSV 表和 18 组 PDF/PNG 图。无需下载外部数据。原始训练分片、冻结策略与潜在题目可以通过完整复现命令重建。
+`submission/` 保存报告和对应源码。执行 `make report` 可重新编译，图表直接引用 `results/` 的矢量图，构建中间文件写入 `runs/`。独立的两专家复核记录保存在本地 `archive/`。持有本地 `tests/` 的成员可以用 `make test` 运行单元测试。

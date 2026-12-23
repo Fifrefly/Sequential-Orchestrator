@@ -1,0 +1,34 @@
+{
+  "suite": "attribution",
+  "python": "3.13.6",
+  "platform": "win32",
+  "packages": {
+    "numpy": "2.3.3",
+    "scipy": "1.16.2",
+    "scikit-learn": "1.8.0",
+    "matplotlib": "3.10.6"
+  },
+  "recorded_inputs": {
+    "v3/core.py": "9506ae24cc75099996c3a774e694e063ca94b2adf015c3885a6f33208a35b1f4",
+    "v3/learning.py": "2555c2e00254c6431fde199548af22f3c5034a5935475d207211eb5ccbc77c61",
+    "v3/supplement_q.py": "0c750de77c732a8c21a120564ba517417aea82245b4d400ed78e37304fe41aef",
+    "v4/__init__.py": "cb52932e53d950ee2693dca1151398611c9b7b13c622fbdc662d42354824514f",
+    "v4/attribution.py": "264f4f37aec21df97a6b3334395b01960705f5d65d8875033f6f27f409f56f37",
+    "v4/theory.py": "495d5a6f2e2ecd78fa1625f87b68e670c88aa4dea6006cc5736ea66d142a33f7"
+  },
+  "inputs": {
+    "orchestrator/__init__.py": "740219dcac109548e629651fc6e567c5fe4ef94ce9ae2d94898a3a22ecfb9325",
+    "orchestrator/analysis/__init__.py": "438951de4d974340bb6396d042be9ffc70c7687697dabf85a1017c39a95c3882",
+    "orchestrator/analysis/attribution.py": "7fe285d06728f49014a4db523cc707276b1a9ddcfd6dd7692fff0d1247c1d3e6",
+    "orchestrator/analysis/theory.py": "99ae28ea28169b7fff01d9fee8f6847c283b8774b2343c72baae146cceab32d7",
+    "orchestrator/learning/ddqn.py": "a4c40f434a34680f76118ae4c3c211a9313187a3dd622dd179536540dec5d190",
+    "orchestrator/learning/matched.py": "67e55327d555e707a32ce6eebfc6a48fb2099de3a44145edf1150fc902fb68c8",
+    "orchestrator/selection/core.py": "9506ae24cc75099996c3a774e694e063ca94b2adf015c3885a6f33208a35b1f4"
+  },
+  "outputs": {
+    "attribution.csv": "b53879c96fdb0e9a62bfa43602e1eab31bb10b06b6477179ee8e86af7624f955",
+    "losses.csv": "3fb10712ac44f0b7c353aac0c161c4be5c084e4b2a5e7af5ca7cff243e5be580",
+    "nodes.csv": "d11de5ca87708a8a0bfae253fefddbca6d9e104902a4d70290bea97be3c4f54d",
+    "paired.csv": "ace1c9e5866f412bc6549e8020aeb91c0092788b2a1e33466d3fbd222e94527e"
+  }
+}
