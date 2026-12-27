@@ -1,0 +1,532 @@
+\section{A real signal that changes the right specialist}
+\label{sec:digits}
+The simulator gives A an unusually useful skill: it can say which other expert is
+likely to help. We first test the mechanism where we can deliberately create that
+skill. The task is to predict parity on the 1,797 optical digit images distributed
+with scikit-learn \citep{digits1998}. We split by image content, not writer:
+806 images for experts, 328 for arbitration, 318 for routing and 345 for testing.
+
+D reports whether at least six image columns are nonempty. A predicts parity by
+nearest digit centroid after pooling to $4\times4$, and sends one additional bit:
+is its nearest full-resolution centroid in 0--4 or 5--9? B and C are radial basis
+function (RBF) support vector machines trained on those respective halves. The
+specialists return parity. The hint predicts their domain; it does not contain
+the gold digit. We selected the pooled head on development data to obtain a usable
+reversal. This is a controlled mechanism test, not a random sample of expert teams.
+
+\subsection{First hold the route fixed, then challenge it}
+At $Z=1$, when A hints at the lower half, the B route beats the C route by 23
+correct answers on 138 test images after common arbitration. For the upper half,
+C wins by 16 on 167. The signs agree with development data ($+17,-8$ for B minus C).
+This is the within-group reversal of Proposition~1 for a mandatory follow-up.
+The main hard limits are $(5,4,3)$: D costs $(1,1)$, A $(2,2)$, and B or C $(2,1)$.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Parity prediction. The first four rows use the original fixed
+prefix protocol. The lower rows are post hoc controls. Costs count the specified
+calls and reply bits, not measured operations.}\label{tab:digits}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Protocol & Correct / 345 & Accuracy & Mean $K$ & Bits\\
+\midrule
+D, A; three-bit cap, no follow-up & 295 & 85.51\% & 3.000 & 3.000\\
+D, A; parity only, S2 or S3 & 297 & 86.09\% & 3.980 & 2.490\\
+D, A; S2 with hint & 316 & 91.59\% & 3.858 & 3.429\\
+D, A; S3 with hint & 332 & 96.23\% & 4.826 & 3.913\\
+\midrule
+Full-resolution A & 326 & 94.49\% & 2.000 & 2.000\\
+Free first call, S3, three-bit cap & 333 & 96.52\% & 4.000 & 3.000\\
+Hint then specialist, no D & \emphnum{333} & 96.52\% & 4.000 & 2.000\\
+All-digit SVM, either target & 341 & 98.84\% & Unmatched & 1.000\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+With early stopping, all 167 changed paths are S2 stopping and S3 asking C.
+Forcing a third call on every image turns them into 167 direct B-to-C substitutions
+at exactly $(5,4)$ per image. Both comparisons correct the same 16 errors and
+induce none: $+4.64$ pp $[2.61,6.96]$, exact two-sided McNemar $p=.0000305$.
+These are two controls on the same images, not two replications.
+
+The simpler rule sends just the hint and the selected specialist's answer. It fixes
+two of S3's errors and introduces one: $+0.29$ pp $[-0.58,1.16]$. The data support
+the usefulness of feedback, not a unique need for D or a four-bit route. The
+all-digit classifiers are stronger still, though not compute matched. In 30 post hoc
+repartitions, S3 beats S2 in 25 and ties in five. The two-bit rule beats S3 in 28
+and ties in two (Table~\ref{tab:splits}). These splits reuse the images.
+
+\section{Initial routing can explain most of the gain}
+\label{sec:reviews}
+Do naturally defined domains supply the same kind of hint? On sentiment reviews
+\citep{blitzer2007}, D predicts the domain and three naive Bayes experts specialize
+in books, DVDs and electronics. A reply contains a sentiment bit and a confidence bit.
+We hold out kitchen reviews as a separate domain. Unlike on digits, D now directly
+estimates the variable that defined the experts' training sets.
+
+\begin{table}[htbp]
+\centering\small
+\caption{In-domain reviews ($n=1,177$), structured replies. At fixed compute
+cap 5, communication changes which paths are possible. These are fitted policies
+on reused test data, not a population frontier.}\label{tab:reviews}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrrl@{}}
+\toprule
+Bit cap & Legal prefixes & S1 & S2 & S3 & S2 minus S1, pp [95\% interval]\\
+\midrule
+2 & 4 & 74.17\% & 74.17\% & 74.17\% & $0.00\ [0.00,0.00]$\\
+4 & 13 & 75.53\% & 80.88\% & 80.88\% & $+5.35\ [3.06,7.65]$\\
+6 & 19 & 78.16\% & 80.63\% & 80.63\% & $+2.46\ [0.76,4.16]$\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Four bits allow D followed by a specialist. Six allow D and two specialists.
+At six bits S2 corrects 68 errors and induces 39 relative to S1. Of the 29 net
+corrections, 27 come from books. Relative to S2, S3 changes the
+expert on 17 reviews, correcting three errors and inducing three: $0.00$ pp
+$[-0.42,0.42]$. A simple domain-to-specialist rule gets 947 right, compared with
+949 for S2 and S3 and 896 for the validation-selected single expert.
+On 1,978 kitchen items the S2--S1 gain falls to 0.15 pp. L, a full-feature logistic
+regression, is infeasible here. At $(60,8)$ it scores 83.60\% in-domain versus
+81.31\% for S3.
+
+\begin{figure}[htbp]
+\centering\small
+\input{figures/feedback}
+\caption{Richest features versus diagnosis alone with a fixed first expert
+and one mandatory follow-up. Whiskers show paired 95\% item intervals. Open
+circles indicate no recipient swaps.}\label{fig:feedback}
+\end{figure}
+
+A post hoc fixed-prefix analysis across reviews and language tasks removes the
+stopping decision entirely. Of 39 comparisons, 23 never switch and all 39
+pointwise intervals include zero. On reviews starting with A, a confidence-aware
+rule switches 410 times but corrects and spoils 27 answers each. A high switch
+rate alone is no evidence that the feedback identifies the better expert.
+Appendix~\ref{app:data} describes how the rules were fitted.
+
+\section{When even the best selector falls short}
+\label{sec:llm}
+We test independent model replies on ARC science questions \citep{clark2018} and
+GSM8K math problems \citep{cobbe2021}. A, B and C are Qwen3-4B-Instruct-2507,
+Mistral-7B-Instruct-v0.3 and SmolLM3-3B. L is Qwen3-14B. We use BF16 inference on
+one L40 with up to 192 new tokens. D returns a length bin. The router sees validity,
+a confidence bin and agreement with earlier replies. A vote over valid answers breaks
+ties by training accuracy. The main caps are 15 compute units, 192 bytes and three calls.
+
+\subsection{A test for the source of failure}
+If a controller can only choose among independent answers, define $U$ as the number
+of questions with \emph{any} correct small-model answer. Let $V_s$ be the largest
+number correct on this sample under the fixed information, vote, budget and policy
+class $s$, and $F_s$ the score of the frozen policy. Then
+\[
+ F_3\le V_3\le U,\qquad V_2\le V_3.
+\]
+Here $V_s$ uses test labels to choose the best action at each observable history.
+It diagnoses an upper bound on this sample, never a deployable score.
+The gap $L-F_3=(L-U)+(U-V_3)+(V_3-F_3)$, with L measured in correct answers,
+separates a signed candidate deficit, a restriction on selection, and the residual
+to the sample optimum.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Independent replies. Counts are per task, not pooled. The last
+column is frozen S3 minus L, in pp, with a paired 95\% item interval.}\label{tab:llm}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrl@{}}
+\toprule
+Task & $n$ & $U$ & $V_2=V_3$ & $F_2=F_3$ & L & Difference [interval]\\
+\midrule
+ARC-Challenge & 256 & 244 & 232 & 232 & 239 & $-2.73\ [-5.86,0.39]$\\
+GSM8K & 256 & 74 & 56 & 54 & 89 & $-13.67\ [-19.53,-7.81]$\\
+ARC-Easy & 128 & 126 & 124 & 123 & 124 & $-0.78\ [-3.91,2.34]$\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\lead{ARC-Challenge: a correct alternative that cannot win the vote.}
+On 12 of A's 24 errors another expert is correct. Yet all A replies are valid and
+in the high-confidence bin, A wins a two-way tie, and asking all three costs 17.
+Even allowing routes that do not start with A yields only 232. On both ARC
+tasks the frozen policy just asks A.
+
+\lead{GSM8K: too few correct candidates.}
+The shortfall of 35 answers decomposes as $15+18+2$. Even a selector that sees
+the truth is 15 short of L with these candidates. The 83 continuations after C
+all follow invalid replies. Relative to A alone, S3 corrects nine errors and induces
+nine. The learned S2 and S3 take identical paths and return identical answers on all
+640 questions. Equality here is specific to these policies, not a test of population
+equivalence. It also leaves open whether the terminal vote wastes useful information.
+
+The candidate set itself depends on parsing. For example, C's reply is parseable on
+only 138 of the 256 math items. These are bounds for this prompt, output format
+and decoding limit, not intrinsic limits of the weights (Appendix~\ref{app:data}).
+
+\subsection{Would a different learner or decision rule help?}
+The gap of two answers between 54 and 56 on GSM8K bounds what is left to learn
+under the specified voting rule. To interpret this bound, we compare the frozen
+policy with simpler alternatives, a different learning algorithm, and finally
+a different rule for deciding between the same two answers.
+
+\begin{table}[htbp]
+\centering\small
+\caption{GSM8K controls on the original 256 test items. Each row
+reports its own mean compute and bytes. A path lists paid calls in order.
+The last two rules were selected subject to at least 10\% continuation on
+development data.}\label{tab:alternatives}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrr@{}}
+\toprule
+Rule & Test paths & Correct & Mean $K$ & Bytes\\
+\midrule
+Best small model & A & 54 & 5.00 & 28.12\\
+Length router & DA & 54 & 6.00 & 29.12\\
+Confidence cascade & A & 54 & 5.00 & 28.12\\
+FrugalGPT adaptation & DA & 54 & 6.00 & 29.12\\
+Price-aware plan & A & 54 & 5.00 & 28.12\\
+S2 and S3 & DA, DC, DCA & 54 & 6.98 & 38.21\\
+\midrule
+Active confidence cascade & CA & 55 & 9.00 & 56.22\\
+Active FrugalGPT adaptation & DC, DCA & 49 & 8.89 & 51.01\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\lead{Many names, few different decisions.}
+Without a continuation requirement, all five alternatives effectively use A.
+S3 instead follows DA on 92 questions, DC on 81 and DCA on 83. Under the
+active requirement, the selected confidence threshold is 1.01, forcing a second
+call regardless of confidence. This corrects nine and spoils eight relative
+to S3, $+0.39$ pp $[-2.73,3.52]$. The active FrugalGPT adaptation continues
+on 199 questions and stops on 57. These are local adaptations, not replications
+of published systems. We use a continuation requirement because a selected
+cascade that never continues cannot reveal whether the later model helps.
+
+\lead{Changing the learner.}
+Five-seed mean accuracy for a separate DDQN trained on cached replies is
+21.41\% for a budget-specific network and 21.48\% for one shared across budgets.
+Neither approaches L's 34.77\%. On ARC-Challenge the corresponding scores are
+90.63\% and 90.55\%; on ARC-Easy both are 96.09\%. These runs use the actual
+language-model vote, not the binary prediction targets in Section~\ref{sec:rl}.
+
+\lead{Changing the final decision.}
+In an exploratory replay, fix A and C and add features such as whether the
+explanation's final number agrees with the answer. Using the same messages,
+replacing the vote with a fitted comparison of estimated correctness raises
+GSM8K from 55 to 62: eight corrections, one induced error, $+2.73$ pp
+$[0.78,5.08]$. This exceeds 56 because the rule defining $V_3$ changed.
+No choice of recipient was involved. A more radical change is to let C read the
+explanation and generate a new answer, to which even the original union bound
+no longer applies.
+
+There are two distinct questions here. Can a better judge extract a correct answer
+that is already present? The fixed A and C comparison suggests it sometimes can.
+Does reading another model's explanation produce an answer that neither would
+otherwise find? That requires a control on the information in the explanation.
+
+\subsection{The handoff advantage disappears when the answer comes last}
+On the first 64 formal GSM8K items, C answers 8 correctly alone and 45 after reading
+A's answer and explanation. It is tempting to credit collaborative reasoning. Two
+observations challenge that interpretation. First, 17 of the 64 paths exceed 192
+bytes including the reply. Second, in 33 of the 34 cases where A's answer is wrong
+but C succeeds, the correct number already appears at the end of A's explanation.
+The prompt had asked A to write its answer \emph{before} doing the written calculation.
+
+We tested that explanation on 64 disjoint questions with greedy decoding on one A40.
+Both prompts request confidence first; they swap the order of the answer and rationale.
+We send at most 144 bytes and reserve 48 for C. If the rationale is empty or the
+message too long, we return A's answer. C is the only possible recipient.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Output order on the same 64 new items. Scores count correct
+formal answers. Handoffs include fallback. Time is mean generation time, not
+end-to-end latency.}\label{tab:order}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Requested order & A & L & A to C & C calls & A (s) & Handoff (s)\\
+\midrule
+Answer first & 19 & 28 & 35 & 41 & 2.99 & 4.02\\
+Explanation first & \emphnum{56} & 41 & \emphnum{56} & 50 & 2.35 & 3.45\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Changing A's output order corrects 37 answers without inducing an error:
+$+57.81$ pp $[45.31,68.75]$. Extracting the last number from A's explanation
+instead scores 54/64 in \emph{both} orders. With the answer last, C reproduces A's answer on
+all 50 actual handoffs. A alone also beats L on this small sample under this
+prompt. That is a single-model result. It does not show a benefit from collaboration.
+
+\subsection{A cheaper call schedule need not run faster}
+Return to the 256 original GSM8K items on the L40. Summing cached generation times
+over paid calls, we find that S3 uses less nominal compute than L but generates
+more tokens, transmits more bytes and takes longer.
+
+\begin{table}[htbp]
+\centering\small
+\caption{GSM8K, original protocol. The dense proxy is $2N(T_{\rm in}+T_{\rm out})$
+in billions, with nominal parameter count $N$. Times sum independently measured
+generations for each path.}\label{tab:cost}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+ & Correct & Units & In / out tokens & Bytes & Dense proxy & Mean s & P95 s\\
+\midrule
+A & 54 & 5.00 & 157.8 / 84.1 & 28.12 & 1,935 & 2.89 & 6.57\\
+S3 & 54 & 6.98 & 249.6 / 138.2 & 38.21 & 2,649 & 4.03 & 9.79\\
+L & 89 & 15.00 & 161.8 / 53.9 & 28.03 & 6,037 & 2.41 & 3.49\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+In a distinct online replay of 12 items per policy, median end-to-end time excluding
+model loading is 2.45 s for S3 and 2.54 s for L. The corresponding 95th percentiles
+are 7.79 and 3.37 s. These small samples cannot establish a deployment speed ranking.
+Nor can the five formal routing budgets identify the benefit of compression: none
+of their byte limits excludes a route otherwise allowed by compute and call count.
+
+\section{What does a second model gain from the message?}
+\label{sec:dev}
+The preceding language budgets left communication slack. We therefore
+ran two development studies with different purposes. On MMLU-Pro
+\citep{wang2024} we make a byte limit bind without changing message content.
+On numeric MATH items \citep{hendrycks2021} we change the content and
+let the recipient generate a new answer. Neither study supplies a new
+held-out estimate of policy performance.
+
+\subsection{The bottleneck between coverage and selection}
+We fix A first and compare B with C as the follow-up. On 280
+MMLU-Pro development questions, the three independent small models jointly
+cover 172 correct answers, 15 more than L. Whether those alternatives are
+usable depends on how the controller resolves a disagreement.
+
+\begin{table}[htbp]
+\centering\small
+\caption{MMLU-Pro development counts. The 168-item check is a subset
+of the 280, scored separately after fitting on the first 112 only. A ceiling
+chooses the better follow-up per item \emph{after} arbitration, using labels.
+Both fitted routes in each row have identical recipient choices.}\label{tab:mmlu}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrrr@{}}
+\toprule
+Evaluation & Arbitration & A & L & Union & Ceiling & S2 & S3\\
+\midrule
+280, cross-fitted & Historical & 137 & 157 & 172 & 137 & 137 & 137\\
+ & Paired classifier & 137 & 157 & 172 & 139 & 133 & 133\\
+168, later batch & Historical & 81 & 90 & 103 & 81 & 81 & 81\\
+ & Paired classifier & 81 & 90 & 103 & 82 & 79 & 79\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The historical rule favors A in all 165 valid conflicts with B and all
+123 with C. The fitted classifier can accept another answer, but its
+higher ceiling does not translate into more correct decisions. In the
+later batch the small models offer 22 possible repairs to A; even choosing
+the better adjudicated result on every question gains just one net answer.
+Training a more flexible router cannot recover the remaining gap under
+that rule.
+
+\subsection{A one-byte control}
+In a separate replay, A sends a one-byte option index and one byte for
+either confidence or a cue selected on training folds. A follow-up requires
+one further byte. At a three-byte cap, both formats allow continuation on
+all 280 items. Padding the confidence message by one byte leaves the
+information unchanged but blocks both candidate calls on every item.
+A remains legal. Each protocol scores 137/280 for both S2 and S3.
+
+Thus padding removes 560 candidate actions without changing the total
+score. The 8,400 replay rows cross five formats, three budgets
+and two policies on the same items. They measure application payloads,
+not network traffic. The fitted classifier comparison above uses richer
+features and was not evaluated under this byte limit.
+
+\subsection{Does an explanation justify spending the second call?}
+\label{sec:handoff}
+With a fixed recipient, the only routing decision has been removed.
+The question becomes whether C should read A's work or instead make an
+independent attempt. In a 21-item MATH development pilot, C with the full
+message solved 11 problems. These were precisely the problems solved by
+at least one of A, B and C independently. The only gain over A was also
+available from C alone. That observation motivated a stronger comparison
+on 84 different development items, with C specified in advance.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Full handoff (A then C, 34/84) versus each reference on
+the same problems. Corrections and induced errors are relative to that row.
+Differences in percentage points use paired outcomes; see
+Appendix~\ref{app:development} for interval construction.}\label{tab:math}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrl@{}}
+\toprule
+Reference & Calls & Correct & Fixed & Spoiled & Difference [95\% interval]\\
+\midrule
+A alone & 1 & 32 & 4 & 2 & $+2.38\ [-7.93,12.42]$\\
+A then C, answer only & 2 & 20 & 15 & 1 & $+16.67\ [2.68,28.78]$\\
+A then C, explanation only & 2 & 21 & 14 & 1 & $+15.48\ [1.78,27.43]$\\
+A then C, numbers masked & 2 & 26 & 11 & 3 & $+9.52\ [-4.42,22.39]$\\
+Independent A and C & 2 & 37 & 2 & 5 & $-3.57\ [-14.03,7.29]$\\
+Two samples from A & 2 & 36 & 3 & 5 & $-2.38\ [-13.52,9.03]$\\
+L alone & 1 & 43 & 5 & 14 & $-10.71\ [-25.31,5.09]$\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\lead{The reference changes the interpretation.}
+Sending both components gains 14 net answers over the answer alone and 13
+over the explanation alone. Neither component alone beats C's independent
+21. Relative to using A directly the gain is two. With two calls, a deterministic
+comparison of independent A and C solves three more than full handoff.
+It prefers the answer corroborated by its own explanation in a disagreement,
+defaulting to A if inconclusive. These are matched call counts, not matched
+compute: the two paths average 577.7 and 620.4 total tokens respectively,
+summed across their tokenizers.
+
+\lead{Did C produce a correct answer outside the independent set?}
+Independent A/B/C cover 40 items. Among the other 44, full handoff solves
+one; A had failed to return a valid answer and L solved it independently.
+On the ten items where all three returned valid but wrong answers, full
+handoff solves none. The one-sided 95\% upper bound for zero successes
+in ten trials is still 25.9\%. Masking the numbers in the explanation
+solves one of these ten. That diagnostic result is not a replication.
+
+\lead{What does the second call buy?}
+In the independent path the second model gets a fresh attempt. In the
+handoff path it also gets the first model's answer and explanation
+(182.1 mean application bytes). Average summed generation time is
+6.47 seconds for independent A and C versus 5.61 for handoff on the L40.
+This timing excludes networking and local selection. The higher correct
+count of independent attempts therefore does not imply a win on every
+cost measure.
+
+The data distinguish an improvement over a weak message from an improvement
+over another use of the same two calls. We did not advance this protocol to
+an independent evaluation. The intervals against both two-call selectors
+are wide enough to allow advantages in either direction.
+
+\subsection{Invalid answers can mimic a routing gain}
+\label{sec:format}
+A specialist might be useful even if C is not. We tested a separate routing
+protocol on the same 84 MATH problems, generating fresh outputs with native
+model templates, a 384-token limit and a boxed numeric answer. We split
+each subject--difficulty cell evenly between fitting and checking. S2 picks
+C or a math specialist M by difficulty; S3 can also use A's validity and
+confidence. All decisions below concern the 42 check items only.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Native-format development check. The last column combines
+A with one recipient, retaining the only valid answer when one fails.
+The recipient sees A's message, so its own score is not a blind baseline.}
+\label{tab:native}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Role & Valid & Invalid at token cap & Own correct & Combined with A\\
+\midrule
+A, first & 14 & 28 & 13 & ---\\
+B, diagnostic & 18 & 23 & 7 & 14\\
+C, general & 17 & 25 & 15 & 15\\
+M, math & 11 & 31 & 11 & 15\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Both policies choose C on all 42 items and score 15, compared with 13 for A.
+The two corrections both replace invalid outputs. There are no conflicts
+between valid answers from A and C or from A and M to adjudicate. Thus the
+experiment provides evidence for fallback, but no evidence that a feedback
+signal identifies the better specialist. The failures near the token limit
+also preclude interpreting these scores as a ceiling on model capability.
+None of the five development criteria in Appendix~\ref{app:gate}
+was met. We stopped rather than adjusting the protocol on the check items.
+
+\subsection{The time cost of another call}
+The native-format MATH route uses two calls instead of one and averages 21.48 rather than
+12.42 seconds of summed generation time. A separate online check on 14
+MMLU-Pro development questions measures the whole decision path, including
+prompt construction, serialization, parsing and selection. A, B and C share
+one A40; the three paths rotate order. L runs separately. The second reply
+is used if valid, otherwise the controller falls back to A.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Online fixed routes, one item per subject. Medians exclude
+loading and warm-up. No network link or learned routing policy is timed.}
+\label{tab:online}
+\begin{tabular*}{.95\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+ & A & A to B & A to C & L\\
+\midrule
+Correct / 14 & 7 & 5 & 7 & 6\\
+Median end-to-end seconds & 1.71 & 4.00 & 3.21 & 2.52\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Neither follow-up improves the correct count. The small sample and different
+residency of L rule out a general latency ranking. These measurements also
+cannot establish tail latency, throughput or the cost of a distributed link.
+
+\section{Discussion and conclusion}
+\label{sec:discussion}
+A network can gain accuracy by finding better candidates, selecting among
+them more effectively or eliciting new answers. These mechanisms imply
+different limits. An independent selector cannot exceed candidate coverage.
+A handoff can exceed it, but a gain over answer-only forwarding does not
+identify a gain over independent computation.
+
+\lead{Measure what the feedback changes.}
+In the symmetric model S3 beats 90\% precisely when $\max(p,q)>.8$ under the
+main hard caps. Only in the smaller region of Eq.~\eqref{eq:necessary} is
+a late decision essential. Digits exhibit the predicted reversal, yet a
+two-bit rule already exploits it. On reviews a domain hint accounts for
+most of the gain. On all 640 held-out ARC and GSM8K questions the frozen
+policies take identical paths. On GSM8K even an oracle choosing among
+independent small-model answers falls short of L (74 versus 89 of 256).
+On MMLU-Pro the raw candidates cover more items than L
+but the arbitration rule removes most opportunities to improve on A.
+A comparison against a fixed schedule alone would not distinguish these
+mechanisms.
+
+\lead{Price the information and its alternative use.}
+Changing from common hard caps to the benchmark's actual mean use turns
+94.00\% into 68.33\%. Even at the same accuracy target the preferred
+encoding changes with the relative price of a bit. A binding byte limit
+can also change all the follow-up paths without changing the score.
+For generated handoffs the relevant alternative is often a second
+independent attempt. On the 84 development problems, conclusions drawn
+against answer-only forwarding do not survive that stronger comparison.
+
+\lead{Separate training interventions from deployed policies.}
+The small prediction loss at visited leaves does not measure the effect
+of noisy prediction targets during learning. On long fixed logs, shrinking
+terminal residuals improves average performance even at matched replay-block
+means. Neither this retrospective control nor a simulator oracle is available
+at deployment. The empirical alternative improves the three-expert main case,
+but not reliably under the five-expert budget shift. The closest available
+intervention is not guaranteed to transfer.
+
+\subsection{Relation to prior work and limits}
+Metalevel decision making values computation by its effect on a final decision
+\citep{hay2012}. FrugalGPT studies cascades \citep{chen2023}; RouteLLM learns
+initial selection \citep{ong2025}. Cascade routing already combines stopping
+and model choice \citep{dekoninck2026}, including reinforcement learning
+approaches \citep{huang2026}. Pathwise constraints have a broader treatment
+in anytime-constrained RL \citep{mcmahan2024}.
+
+Our contribution is a solvable comparison against a controller that already
+routes and stops, with resource certificates and controlled learning
+interventions for that comparison. We did not benchmark the original
+implementations of those routers. The formal language tests concern specific
+prompts and budgets, and the subsequent studies are development diagnostics.
+They do not establish equivalence or a deployment advantage. The strongest
+positive claim concerns the solvable model. There, a change in the preferred
+specialist explains the full 7.65-point gain at matched calls, yet the
+network loses to L under L's mean resource limits. The question of whether
+a reply improves routing is distinct from whether the resulting system
+can outperform its comparator at the same cost.
+
+\clearpage
+\pdfbookmark[1]{References}{references}
+\begingroup
+\small
+\bibliographystyle{plainnat}
+\bibliography{report}
+\endgroup

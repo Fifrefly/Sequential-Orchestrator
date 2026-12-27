@@ -1,0 +1,336 @@
+\section{Can a learner recover the route?}
+\label{sec:rl}
+The 94\% tree knows the distribution. A learner sees a different problem. Most
+transitions pay zero; an episode ends with a single bit saying whether a prediction
+was correct. A bad value estimate for an answer can make a useful earlier call look
+worthless. We return to the \textbf{abstract six-message protocol} so that every
+learner sees the same observations. The goal is accuracy under hard caps, not
+minimizing the price of inference.
+
+We vary how much the late choice is worth. In \textbf{High}, $(p,q)=(.65,.95)$
+and S3 gains 7.65 pp. In \textbf{Low}, $(.90,.65)$, the initial marker is
+stronger than the reply and S3 gains nothing. At \textbf{Boundary}, $(.65,.80)$,
+S3 gains four points but only ties L.
+
+\subsection{Holding the training experience fixed}
+For each of ten seeds per environment we draw a pool of 4,000 questions. A behavior
+policy samples uniformly among legal calls and the two terminal predictions. We
+reuse the log and, for replay-based learners, the same indices. Each step appends 64
+transitions and samples 128 with replacement from the latest 128 batches, or the
+prefix so far. The short and long stages end at 49,152 and 344,064 logged
+transitions. These are repeated interactions with the same pool, not new questions.
+
+The double deep Q-network (DDQN) uses a 48-unit hidden layer, a legal-action mask,
+and a target network synchronized every 50 updates \citep{vanhasselt2016}.
+We choose among four checkpoints per stage by accuracy on 1,000 fixed validation
+questions, breaking ties by lower compute and then communication. Evaluation
+integrates the resulting policy over the exact distribution. The learner does not
+select checkpoints on this integral. Appendix~\ref{app:learning} gives the update,
+sampling and uncertainty details.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Which bottlenecks can explain the gap? Main case, ten-seed
+mean accuracy (\%). The first three methods learn from the log. The remaining
+rows deliberately supply information unavailable to a deployable learner.}\label{tab:bottleneck}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrl@{}}
+\toprule
+Learner & Short & Long & Information or change\\
+\midrule
+DDQN & 82.28 & 83.62 & Sampled targets\\
+Tabular Double Q & 81.57 & 90.41 & Table and batch-mean update\\
+Empirical planning & 92.64 & 94.00 & Cumulative log counts\\
+\midrule
+DDQN, both expectations & 83.20 & 94.00 & True conditional means\\
+$Q^*$ supervision, replay & 91.62 & 94.00 & No bootstrap target\\
+$Q^*$ supervision, uniform & 94.00 & 94.00 & Uniform legal pairs, width 48\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The tabular learner and DDQN use the same batches, but differ in both parameterization
+and optimization. Their long-run difference is 6.80 pp (paired 95\% interval
+$[3.95,9.18]$). The empirical planner instead estimates a transition model and
+solves it backward. It attains the optimal accuracy in all 30 long runs. The log
+therefore contains enough information for at least one procedure to succeed.
+Likewise, direct supervision shows that a network of this width can implement an
+optimal policy, not that it represents $Q^*$ exactly. Neither result identifies
+which part of the DDQN target matters.
+
+\subsection{Separate the reward from the transition}
+For predictions the target is a random correctness indicator. For calls the target
+is the frozen network's value of the online network's preferred action at a random
+successor. We replace either target by its conditional mean, leaving the other
+sampled. The true means use the simulator. For the empirical terminal alternative,
+a binary prediction and its correctness identify the label. We pool both prediction
+actions at the same public history using only the log received so far.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Long-stage accuracy (\%). High is the main case; Low has a strong
+initial marker; Boundary is exactly at the 90\% threshold. The last column counts
+runs that attain their own environment's optimal accuracy.}\label{tab:ablation}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Target replacement & High & Low & Boundary & Optimal / 30\\
+\midrule
+None & 83.62 & 91.46 & 82.70 & 6\\
+True successor only & 84.27 & 89.73 & 84.54 & 4\\
+True terminal only & \emphnum{94.00} & \emphnum{92.67} & \emphnum{89.80} & 29\\
+Empirical terminal only & 93.60 & 92.67 & 89.15 & 22\\
+Both empirical & 94.00 & 92.67 & 89.60 & 27\\
+Both true & 94.00 & 92.67 & 90.00 & 30\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{figure}[htbp]
+\centering\small
+\input{figures/intervention}
+\caption{Replacing the terminal reward versus replacing the successor value.
+Points show the paired accuracy difference at the short and long training
+stages. Whiskers give pointwise 95\% bootstrap intervals over ten matched seeds.}\label{fig:intervention}
+\end{figure}
+
+\lead{The long-stage effect is not a general short-stage result.}
+In High the direct difference is $+9.73$ pp $[7.78,11.40]$. With short logs,
+true terminal replacement gives 82.44\% versus 82.28\% for DDQN; neither reaches
+the optimum in any seed. At the long stage, simply using empirical terminal targets
+recovers 9.98 of the missing 10.38 points. The selected High policies use more
+resources: $(4.717,3.858)$ versus $(4.333,3.417)$ for DDQN. The result concerns
+accuracy at common hard caps, not equal mean costs.
+
+At the short stage, Low does improve by 3.13 pp over DDQN with true terminal
+targets. But all three short-stage intervals comparing the two interventions
+touch or cross zero. At the long stage the paired advantage is positive even
+when we ignore validation and use the last checkpoint (Table~\ref{tab:last}).
+
+The terminal target is the more effective intervention here. Pooling labels also
+changes how data are used, and longer logs come with more optimizer steps. These
+experiments do not isolate variance as the sole cause.
+
+\subsection{Training targets and execution errors tell different stories}
+If the terminal target matters so much, should we leave routing alone and fix
+the final prediction? We can answer this without retraining. Evaluate every
+action the learned policy takes, giving it an optimal continuation from the next
+step onward. The lost value at that action is $V^*(h)-Q^*(h,\pi(h))$. Summed
+over the histories visited by $\pi$, the losses telescope:
+\begin{equation}
+ V^*(\varnothing)-V^\pi(\varnothing)
+ =\E_\pi\sum_{t=0}^{\tau}
+ \left[V^*(h_t)-Q^*(h_t,\pi(h_t))\right].
+ \label{eq:telescoping}
+\end{equation}
+Indeed, substitute expected immediate reward plus next optimal value for $Q^*$,
+take conditional expectations, and set the value after the prediction at time
+$\tau$ to zero. This identity weights histories by the policy under study, not
+by the training log or the optimal tree.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Where accuracy is lost in High, long stage (pp). All terms use
+the same trained policy within a row. Totals use unrounded values.}\label{tab:loss}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Method & Diagnose & First expert & Stop / call & Next expert & Predict & Total\\
+\midrule
+DDQN & 4.800 & 1.483 & 0.350 & 3.004 & 0.746 & 10.383\\
+Tabular & 0.000 & 0.765 & 1.498 & 1.092 & 0.233 & 3.587\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+We first compare stopping with continuing. Within a stop we compare the chosen
+label with the better label. Within a call we compare diagnosis with the best
+expert, then charge any remaining loss to the choice of first or subsequent
+expert. This ordering fixes the accounting; it is not an assumption that the
+components can be repaired independently.
+
+\lead{Two counterfactual repairs.}
+Keeping all calls and stopping decisions fixed, an optimal label at each visited
+leaf recovers just 0.746 pp for DDQN. In contrast, changing the terminal
+\emph{training target} can alter every earlier decision. Replacing just the
+root action at execution with the optimal diagnosis actually reduces average
+accuracy from 83.62\% to 82.68\%. The learned continuation after D can be poor;
+the 4.800 points assigned to diagnosis assume an optimal continuation.
+
+\lead{Did the learner never see the good route?}
+At each selected long-stage DDQN checkpoint in High, all 472 reachable legal
+history-action pairs had appeared in gradient batches. This rules out missing
+pairs, not sparse evidence: some pairs appeared only once. Tabular learning
+beats L in only six of ten High runs. In Low its 90.44\% trails DDQN's 91.46\%.
+Neither representation dominates across environments.
+
+The streaming experiment identifies a training intervention but leaves open
+why it works late. Each update both extends the log and changes the weights.
+We separate these effects before testing the role of terminal noise.
+
+\subsection{More observations or more opportunities to learn?}
+\label{sec:fixed}
+We cross two fixed log sizes (49,152 and 344,064 transitions) with two
+optimization budgets (768 and 5,376 updates). All transitions in a chosen
+log are available from the first update. This changes the replay protocol:
+the short log is a prefix of the long one, but training samples uniformly
+from the chosen log rather than a moving window. We evaluate the endpoint
+itself, without validation selection. The 24 paired seeds are distinct from
+the three pilot seeds. Appendix~\ref{app:fixed} specifies the comparisons.
+
+\begin{table}[htbp]
+\centering\small
+\caption{High: reduction in exact policy regret relative to ordinary
+DDQN in the \emph{same} cell, in percentage points. Only terminal targets
+change. Rows in the lower panel average over the other factor.}\label{tab:factor}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrr@{}}
+\toprule
+Log size & Updates & True mean & Empirical mean\\
+\midrule
+49,152 & 768 & 1.61 & 1.38\\
+344,064 & 768 & 2.72 & 2.18\\
+49,152 & 5,376 & 9.68 & 7.17\\
+344,064 & 5,376 & 10.17 & 9.92\\
+\midrule
+\multicolumn{2}{l}{More updates [95\% interval]} & $7.76\ [6.68,8.81]$ & $6.76\ [5.56,7.93]$\\
+\multicolumn{2}{l}{More data [95\% interval]} & $0.80\ [-0.25,1.82]$ & $1.77\ [0.51,3.05]$\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The extra updates matter even when there is no new experience. On the short
+log with 5,376 updates, ordinary DDQN reaches 83.92\%, the empirical terminal
+version 91.08\% and the true terminal version 93.59\%. Increasing log size
+instead, while keeping 768 updates, leaves both interventions far from the
+late gains. The contrast in the lower panel measures how much more effective
+the \emph{intervention} becomes, not how much every algorithm improves.
+
+\begin{figure}[htbp]
+\centering\small
+\input{figures/factor}
+\caption{Effect of additional updates or logged transitions on the accuracy
+advantage of empirical terminal targets over DDQN. Each contrast averages over
+the other factor. Whiskers are paired 95\% bootstrap intervals over 24 seeds.}\label{fig:factor}
+\end{figure}
+
+\lead{Why additional data can still matter.}
+An empirical estimate must learn the label distribution as well as propagate
+it. In High, its advantage grows by 1.77 points on the longer log. In Boundary,
+the gain from more updates is itself 3.44 points larger on the longer log
+$[1.40,5.53]$ for the empirical version. In Low the intervals for both main
+effects include zero. These are repeated observations from a 4,000-question
+pool, not evidence about acquiring 344,064 independent questions.
+
+\lead{What the fixed-log comparison leaves unresolved.}
+Replacing a sampled reward with its true conditional mean changes both
+the dispersion of targets and, in a finite log, their realized average.
+Even preserving the log average does not preserve the average in minibatches
+sampled with replacement. We therefore intervene directly on the rewards
+that the optimizer actually replays.
+
+\subsection{Holding the realized reward mean fixed}
+\label{sec:dose}
+For each replayed terminal prediction $y$ at history $h$, let $r$ be its
+correctness indicator. Keep the next-state target for calls unchanged and set
+\begin{equation}
+ r_\alpha=\mu(h,y)+\alpha\{r-\mu(h,y)\},
+ \qquad \alpha\in\{0,.25,.5,1\}.
+ \label{eq:residual}
+\end{equation}
+With $\mu=P(Y=y\mid h)$ the population mean is unchanged. Our second control
+centers on the mean of the \emph{actual draws} for this history and prediction
+within each of two replay blocks. For this control each block retains its
+conditional sample mean exactly and its within-cell variance scales by
+$\alpha^2$. It uses future draws within the block and is a retrospective
+experiment, not a proposed learning algorithm.
+
+\begin{figure}[htbp]
+\centering\small
+\input{figures/resid}
+\caption{Reduction in regret (pp) relative to raw rewards after 5,376 updates on the long
+log. Whiskers show paired 95\% intervals over 24 seeds, each averaged across
+the three environments. Both panels share the raw endpoint ($\alpha=1$).}\label{fig:resid}
+\end{figure}
+
+\lead{The effect survives mean matching.}
+With replay-block centering, removing the residual reduces regret by 8.85,
+3.98 and 5.16 points respectively in High, Low and Boundary. Averaged over
+the three cases, the reduction is 6.00 points, compared with only 1.88 at
+768 updates. The result cannot be explained solely by replacing a biased
+realized block average with the population probability.
+
+\lead{An average trend, not a law for every run.}
+At 5,376 updates both mean curves improve monotonically as the residual shrinks.
+Yet 10 of 72 seed--environment curves under block centering and 4 of 72 under
+true centering contain changes in both directions. Scaling also changes the
+sequence of gradients and can change later greedy actions. This intervention
+identifies sensitivity to terminal residuals in these runs; it does not establish
+a general convergence result for DDQN.
+
+\lead{Training information versus deployable information.}
+The simulator supplies the first centering value; the block control
+uses later draws in the same block. Neither can be used unchanged by a
+learner that receives a stream of transitions. The empirical terminal
+method in Table~\ref{tab:factor} needs neither source: it reconstructs
+labels from the logged binary actions and rewards, then pools the two
+actions at each history. That estimate depends on repeated observations
+of a history. The next test deliberately makes such repetitions scarcer.
+
+\subsection{When the empirical remedy does not transfer}
+\label{sec:transfer}
+An effective intervention on a known reward distribution need not give a
+reliable estimator on sparse histories. We test that distinction in a separate
+binary environment with five experts, replies costing $(1,1,1,2,3)$ bits and
+at most four calls. We train on budgets of three and eight bits and evaluate
+at five, without target-budget data. We compare uniform exploration with
+a behavior policy that forces a prediction with probability .45 before
+otherwise sampling a legal action. The latter reduces mean coverage of
+depth-four histories from 224 to 50 out of 384.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Transfer to five bits, 24 paired seeds. Entries are expected
+accuracy lost relative to the exact 82.92\% optimum, in points; smaller is
+better. The reference with a fixed subset achieves 81.86\%.}\label{tab:transfer}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Learner & Uniform log & Early-stop-biased log\\
+\midrule
+Empirical planning & 8.14 & 10.71\\
+DDQN & 3.51 & 3.95\\
+DDQN, empirical terminal & 3.63 & 4.73\\
+\midrule
+Terminal minus DDQN [95\% interval] & $+0.11\ [-0.48,0.69]$ & $+0.78\ [-0.65,2.48]$\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Here the empirical terminal learner averages rewards separately for each
+observed state and prediction. It does not use the binary label pooling of
+the three-expert learner. Neither interval shows a reliable advantage. The
+planner also changes rank: it pools counts for identical histories across
+source budgets but cannot exploit unobserved calls. Its regret increases by
+2.56 points $[0.09,5.07]$ under the early-stop bias. The task, representation
+and estimator all changed, so scale alone cannot explain the difference.
+
+\lead{Reliability shift.}
+At eight bits, we transfer up to ten percentage points of conditional accuracy
+from the three-bit expert to the two-bit expert in every regime, or reverse
+the transfer. We evaluate the frozen policies against the optimum for each new
+distribution. On the biased logs, excess regret of empirical terminal DDQN
+over DDQN rises from 0.16 points at the reverse extreme to 2.73 at the
+forward extreme. The uniform-log difference changes from 0.71 to 0.51.
+Neither behavior gives a mean advantage at any of the five shifts.
+
+\begin{figure}[htbp]
+\centering\small
+\input{figures/shift}
+\caption{Effect of shifting accuracy from the three-bit expert to the two-bit
+expert at an eight-bit budget. Positive excess regret favors ordinary DDQN.
+Within each logging policy we re-evaluate the same 24 frozen policy pairs
+at every shift (Table~\ref{tab:shifts}).}\label{fig:shift}
+\end{figure}
+
+\lead{More experts need not mean more value from adaptation.}
+Adding three specialists raises the eight-bit optimum from 84.58\% to
+86.79\%, but a fixed subset reaches the latter value too. This is an exact
+planning check, not an eight-expert training result. The comparison illustrates
+why we measure the advantage of changing a decision, not just the accuracy
+of the expanded network. We next test that distinction on real inputs.

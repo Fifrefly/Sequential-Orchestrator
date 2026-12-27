@@ -1,0 +1,24 @@
+\definecolor{PlotInk}{HTML}{192C44}
+\definecolor{PlotGray}{HTML}{526479}
+\definecolor{PlotRule}{HTML}{D9E1E9}
+\definecolor{PlotWash}{HTML}{F3F6FA}
+\definecolor{PlotBlue}{HTML}{195AB6}
+\definecolor{PlotRust}{HTML}{AA4918}
+\tikzset{
+  paper/.style={x=1pt,y=1pt,line join=round,
+    every node/.style={font=\sffamily\small,
+      text=PlotInk,inner sep=0pt,outer sep=0pt}},
+  heading/.style={font=\sffamily\bfseries\fontsize{9}{11}\selectfont},
+  tick/.style={text=PlotGray,font=\sffamily\fontsize{8}{9.5}\selectfont},
+  guide/.style={draw=PlotRule,line width=.45pt},
+  baseline/.style={draw=PlotGray,line width=.65pt},
+  series/.style={line width=1.35pt,draw=PlotBlue},
+  comparison/.style={line width=1.15pt,draw=PlotRust,dash pattern=on 4pt off 2pt}
+}
+\newcommand{\plotdot}[2]{\draw[fill=PlotBlue,draw=white,line width=.65pt] (#1,#2) circle[radius=2.7pt];}
+\newcommand{\plotsquare}[2]{\draw[draw=PlotRust,fill=white,line width=1.1pt]
+  (#1,#2) ++(-2.1pt,-2.1pt) rectangle ++(4.2pt,4.2pt);}
+\newcommand{\whisker}[4]{\draw[draw=#1,line width=1pt]
+  (#2,#4) -- (#3,#4) (#2,#4) ++(0,-2.2pt) -- ++(0,4.4pt)
+  (#3,#4) ++(0,-2.2pt) -- ++(0,4.4pt);}
+\newcommand{\plotvalue}[1]{\pgfmathprintnumber[fixed,precision=2,fixed zerofill,assume math mode=true]{#1}}

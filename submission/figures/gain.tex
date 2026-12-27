@@ -1,0 +1,24 @@
+\begin{tikzpicture}[paper]
+  \node[heading,anchor=west] at (1,80) {A's signal};
+  \node[heading,text=PlotBlue] at (110,80) {Ask B};
+  \node[heading,text=PlotRust] at (222,80) {Ask C};
+  \node[heading,anchor=east] at (330,80) {Corrected};
+  \node[heading,anchor=east] at (391,80) {Spoiled};
+  \draw[guide] (0,70)--(392,70);
+  \foreach \y/\signal in {58/Easy,35/Match,12/Mismatch}{
+    \node[anchor=west] at (1,\y) {\signal};
+    \fill[PlotWash] (59,\y-6) rectangle (273,\y+6);
+  }
+  \draw[baseline] (166,2)--(166,47);
+  \node[tick,heading] at (166,58) {Stop};
+  \foreach \x in {330,391} \node[tick,anchor=east] at (\x,58) {0.00\%};
+  \foreach \y/\sign/\gain/\fixed/\harmed/\colour in {
+    35/-1/33.90/37.56/3.66/PlotBlue,
+    12/1/31.44/36.58/5.14/PlotRust}{
+    \fill[\colour] (166,\y-6) rectangle (166+\sign*2.65*\gain,\y+6);
+    \node[heading,text=white] at (166+\sign*1.325*\gain,\y) {+\gain};
+    \node[anchor=east] at (330,\y) {\fixed\%};
+    \node[anchor=east] at (391,\y) {\harmed\%};
+  }
+  \node[tick] at (166,-6) {Net accuracy gain over stopping (pp)};
+\end{tikzpicture}

@@ -1,0 +1,25 @@
+\begin{tikzpicture}[paper,
+  stage/.style={draw=PlotRule,fill=PlotWash,rounded corners=3pt,
+    minimum width=64pt,minimum height=34pt,align=center},
+  route/.style={draw=PlotGray,line width=.8pt,-{Stealth[length=4pt,width=4pt]}}]
+  \node[tick,anchor=west] at (0,90) {Prefix};
+  \node[tick,anchor=west] at (174,90) {Signal};
+  \node[tick,anchor=west] at (240,90) {Decision};
+  \node[tick,anchor=east] at (390,90) {Cost $(K,W)$};
+  \draw[guide] (0,81)--(392,81);
+  \node[stage] (d) at (32,40) {\textbf{Diagnosis D}\\[2pt] Read marker};
+  \node[stage] (a) at (114,40) {\textbf{Expert A}\\[2pt] Read signal};
+  \draw[route] (d.east)--(a.west);
+  \draw[PlotGray,line width=.8pt] (a.east)--(158,40);
+  \foreach \y/\signal/\action/\price/\colour in {
+    69/Easy/Return A's answer/{3,3}/PlotGray,
+    40/Match/Ask indicated expert/{5,4}/PlotBlue,
+    11/Mismatch/Ask opposite expert/{5,4}/PlotRust}{
+    \draw[route] (158,40) |- (169,\y);
+    \node[anchor=west,heading,text=\colour] at (174,\y) {\signal};
+    \draw[route,draw=\colour] (221,\y)--(234,\y);
+    \node[anchor=west] at (240,\y) {\action};
+    \node[anchor=east] at (390,\y) {$(\price)$};
+  }
+  \fill[PlotGray] (158,40) circle[radius=1.6pt];
+\end{tikzpicture}

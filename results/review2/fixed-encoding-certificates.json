@@ -1,0 +1,302 @@
+{
+  "scope": "Encoder fixed across all items; randomization only among trees for that encoder",
+  "eligible": [
+    "012203",
+    "012223",
+    "012231",
+    "012232",
+    "012233"
+  ],
+  "chosen": "012233",
+  "hard_caps": [
+    5,
+    4,
+    3
+  ],
+  "message_bits": [
+    1,
+    2,
+    1,
+    1
+  ],
+  "support_slope": {
+    "compute": "33/325",
+    "communication": "77/800"
+  },
+  "support_upper": {
+    "compute": "1/2",
+    "communication": "1409/2400"
+  },
+  "exact_limits": {
+    "compute": "130/33",
+    "communication": "751/231"
+  },
+  "trees": {
+    "adaptive": {
+      "call": 0,
+      "observed": {
+        "0": {
+          "call": 1,
+          "observed": {
+            "0": {
+              "predict": 0
+            },
+            "1": {
+              "predict": 1
+            },
+            "2": {
+              "call": 2,
+              "observed": {
+                "0": {
+                  "predict": 0
+                },
+                "1": {
+                  "predict": 1
+                }
+              }
+            },
+            "3": {
+              "call": 3,
+              "observed": {
+                "0": {
+                  "predict": 0
+                },
+                "1": {
+                  "predict": 1
+                }
+              }
+            }
+          }
+        },
+        "1": {
+          "call": 1,
+          "observed": {
+            "0": {
+              "predict": 0
+            },
+            "1": {
+              "predict": 1
+            },
+            "2": {
+              "call": 3,
+              "observed": {
+                "0": {
+                  "predict": 0
+                },
+                "1": {
+                  "predict": 1
+                }
+              }
+            },
+            "3": {
+              "call": 2,
+              "observed": {
+                "0": {
+                  "predict": 0
+                },
+                "1": {
+                  "predict": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "guess": {
+      "predict": 0
+    },
+    "B_only": {
+      "call": 2,
+      "observed": {
+        "0": {
+          "predict": 0
+        },
+        "1": {
+          "predict": 1
+        }
+      }
+    }
+  },
+  "tree_stats": {
+    "adaptive": [
+      "47/50",
+      "13/3",
+      "11/3"
+    ],
+    "guess": [
+      "1/2",
+      "0",
+      "0"
+    ],
+    "B_only": [
+      "41/60",
+      "2",
+      "1"
+    ]
+  },
+  "explicit_mixtures": {
+    "compute": {
+      "adaptive": "10/11",
+      "guess": "1/11"
+    },
+    "communication": {
+      "adaptive": "65/77",
+      "B_only": "12/77"
+    }
+  },
+  "inverse_certificates": {
+    "012203/compute": {
+      "target": "9/10",
+      "other_cap": "4",
+      "accuracy": "9/10",
+      "compute": "28888/7095",
+      "communication": "25034/7095",
+      "alpha": "14920/1419",
+      "beta": "0",
+      "max_payoff": "38252/7095",
+      "mixture": [
+        {
+          "weight": "466/473",
+          "stats": [
+            "3607/4000",
+            "409/100",
+            "709/200"
+          ]
+        },
+        {
+          "weight": "7/473",
+          "stats": [
+            "1567/2000",
+            "427/150",
+            "727/300"
+          ]
+        }
+      ]
+    },
+    "012223/compute": {
+      "target": "9/10",
+      "other_cap": "4",
+      "accuracy": "9/10",
+      "compute": "13/3",
+      "communication": "11/3",
+      "alpha": "14920/1179",
+      "beta": "0",
+      "max_payoff": "2773/393",
+      "mixture": [
+        {
+          "weight": "1",
+          "stats": [
+            "9/10",
+            "13/3",
+            "11/3"
+          ]
+        }
+      ]
+    },
+    "012231/compute": {
+      "target": "9/10",
+      "other_cap": "4",
+      "accuracy": "9/10",
+      "compute": "28888/7095",
+      "communication": "25034/7095",
+      "alpha": "14920/1419",
+      "beta": "0",
+      "max_payoff": "38252/7095",
+      "mixture": [
+        {
+          "weight": "466/473",
+          "stats": [
+            "3607/4000",
+            "409/100",
+            "709/200"
+          ]
+        },
+        {
+          "weight": "7/473",
+          "stats": [
+            "1567/2000",
+            "427/150",
+            "727/300"
+          ]
+        }
+      ]
+    },
+    "012232/compute": {
+      "target": "9/10",
+      "other_cap": "4",
+      "accuracy": "9/10",
+      "compute": "13/3",
+      "communication": "11/3",
+      "alpha": "14920/1179",
+      "beta": "0",
+      "max_payoff": "2773/393",
+      "mixture": [
+        {
+          "weight": "1",
+          "stats": [
+            "9/10",
+            "13/3",
+            "11/3"
+          ]
+        }
+      ]
+    },
+    "012233/compute": {
+      "target": "9/10",
+      "other_cap": "4",
+      "accuracy": "9/10",
+      "compute": "130/33",
+      "communication": "10/3",
+      "alpha": "325/33",
+      "beta": "0",
+      "max_payoff": "325/66",
+      "mixture": [
+        {
+          "weight": "10/11",
+          "stats": [
+            "47/50",
+            "13/3",
+            "11/3"
+          ]
+        },
+        {
+          "weight": "1/11",
+          "stats": [
+            "1/2",
+            "0",
+            "0"
+          ]
+        }
+      ]
+    },
+    "012233/communication": {
+      "target": "9/10",
+      "other_cap": "4",
+      "accuracy": "9/10",
+      "compute": "131/33",
+      "communication": "751/231",
+      "alpha": "800/77",
+      "beta": "0",
+      "max_payoff": "1409/231",
+      "mixture": [
+        {
+          "weight": "65/77",
+          "stats": [
+            "47/50",
+            "13/3",
+            "11/3"
+          ]
+        },
+        {
+          "weight": "12/77",
+          "stats": [
+            "41/60",
+            "2",
+            "1"
+          ]
+        }
+      ]
+    }
+  }
+}

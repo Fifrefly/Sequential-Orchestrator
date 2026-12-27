@@ -1,0 +1,30 @@
+\begin{tikzpicture}[paper]
+  \node[heading,anchor=west] at (0,127) {Excess regret of empirical terminal DDQN (pp)};
+  \begin{scope}[x=12pt,y=36pt,shift={(142pt,0pt)}]
+    \foreach \v in {0,1,2,3}{
+      \draw[guide] (-10,\v)--(10,\v);
+      \node[tick,anchor=east] at (-10.8,\v) {\v};
+    }
+    \foreach \i/\t in {-10/-10,-5/-5,0/0,5/+5,10/+10}
+      \node[tick] at (\i,-.32) {\t};
+    \draw[PlotGray,densely dotted] (0,0)--(0,3);
+    \node[tick,fill=white,inner sep=2pt] at (0,2.62) {No shift};
+    \draw[series] plot coordinates {(-10,0.16295) (-5,0.75544) (0,1.38076) (5,2.03892)
+            (10,2.7299)};
+    \draw[comparison] plot coordinates {(-10,0.70614) (-5,0.67541) (0,0.63251) (5,0.57745)
+            (10,0.51022)};
+    \foreach \x/\biased/\uniform in {-10/0.16295/0.70614,
+      -5/0.75544/0.67541,
+      0/1.38076/0.63251,
+      5/2.03892/0.57745,
+      10/2.7299/0.51022}{
+      \plotsquare{\x}{\uniform}
+      \plotdot{\x}{\biased}
+    }
+    \node[text=PlotBlue,heading,anchor=west] at (10.95,2.73) {Early-stop bias};
+    \node[text=PlotRust,heading,anchor=west] at (10.95,.51) {Uniform};
+    \node[text=PlotBlue,heading,anchor=east] at (20.5,2.73) {+2.73};
+    \node[text=PlotRust,heading,anchor=east] at (20.5,.51) {+0.51};
+    \node at (0,-.82) {Accuracy shifted to the two-bit expert (pp)};
+  \end{scope}
+\end{tikzpicture}

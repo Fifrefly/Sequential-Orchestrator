@@ -1,0 +1,58 @@
+{
+  "compute": {
+    "target": "9/10",
+    "other_cap": "4",
+    "accuracy": "9/10",
+    "compute": "43/11",
+    "communication": "37/11",
+    "alpha": "350/33",
+    "beta": "0",
+    "max_payoff": "62/11",
+    "mixture": [
+      {
+        "weight": "9/11",
+        "stats": [
+          "47/50",
+          "13/3",
+          "11/3"
+        ]
+      },
+      {
+        "weight": "2/11",
+        "stats": [
+          "18/25",
+          "2",
+          "2"
+        ]
+      }
+    ]
+  },
+  "communication": {
+    "target": "9/10",
+    "other_cap": "4",
+    "accuracy": "9/10",
+    "compute": "131/33",
+    "communication": "751/231",
+    "alpha": "800/77",
+    "beta": "0",
+    "max_payoff": "1409/231",
+    "mixture": [
+      {
+        "weight": "65/77",
+        "stats": [
+          "47/50",
+          "13/3",
+          "11/3"
+        ]
+      },
+      {
+        "weight": "12/77",
+        "stats": [
+          "41/60",
+          "2",
+          "1"
+        ]
+      }
+    ]
+  }
+}

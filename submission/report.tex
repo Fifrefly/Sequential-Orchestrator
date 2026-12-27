@@ -1,734 +1,487 @@
 % !TeX program = lualatex
 \documentclass{article}
-\usepackage{iclr2027_conference,times}
 \usepackage[T1]{fontenc}
-\usepackage{amsmath,amssymb,booktabs,graphicx,tabularx}
-\usepackage{microtype}
+\usepackage[preprint]{neurips_2026}
+\usepackage{amsmath,amssymb}
+\usepackage{microtype,booktabs,tabularx,graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,plotmarks}
+\usepackage{xurl}
 \usepackage{hyperref}
-\usepackage{url}
-
-\graphicspath{{../results/analysis/figures/}{../results/routing/figures/}}
-\newcommand{\E}{\mathbb{E}}
+\usepackage{bookmark}
+\input{figures/styles}
+\definecolor{Ink}{HTML}{1D3954}
+\definecolor{Sea}{HTML}{006F6A}
+\newcommand{\ReportTitle}{Sequential Orchestration of Heterogeneous Small Models under Compute and Communication Constraints}
+\title{\parbox{.84\linewidth}{\centering\ReportTitle}}
+\author{SI252 Reinforcement Learning\\Final Project Report}
+\date{}
+\hypersetup{pdftitle={\ReportTitle},pdfauthor={SI252 Reinforcement Learning},
+ pdfsubject={Networked Model Collaboration: final course project report},
+ pdfkeywords={sequential decision making, reinforcement learning, model routing, communication constraints},
+ colorlinks=true,linkcolor=Ink,citecolor=Sea,urlcolor=Sea,bookmarksnumbered=true}
 \newcommand{\doi}[1]{\href{https://doi.org/#1}{doi: #1}}
-\hypersetup{
-  hidelinks,
-  pdftitle={When Does Feedback Change Which Expert to Ask Next?},
-  pdfsubject={SI252 Reinforcement Learning Project -- Sequential Orchestration of Heterogeneous Small Models under Compute and Communication Budgets}
-}
-
-\title{When Does Feedback Change\\Which Expert to Ask Next?}
-\author{Anonymous authors}
-% \iclrfinalcopy
+\newcommand{\E}{\mathbb E}
+\newcommand{\lead}[1]{\paragraph{#1}}
+\newcommand{\emphnum}[1]{\textbf{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.12}
 
 \begin{document}
 \maketitle
-
+\pdfbookmark[1]{Abstract}{abstract}
 \begin{abstract}
-An expert's first answer can reveal that a second opinion is worth the cost.
-Does it also reveal \emph{whom} to ask? We isolate this decision by comparing
-two policies that can both choose an initial route and stop early. Only one
-can change the next expert after seeing the first answer. In a three-expert
-model, we solve for the optimal policies under hard per-question budgets.
-Capping mean compute and communication at the levels used by the best
-precommitted policy, we find that adaptive selection raises accuracy from
-86.35\% to 89.41\%. With looser caps it reaches 94\%, above a simulated
-single model at 90\%. The gains do not consistently carry over to real tasks.
-On in-domain reviews, switching experts corrects three errors and introduces
-three others. On 640 language benchmark questions, both policies follow
-identical routes and return identical answers.
+We study when a network of heterogeneous small models can outperform a single
+large model under compute and communication constraints. We measure the value
+of choosing the next expert after a reply relative to a policy that can already
+route by question and stop early. In a solvable three-expert model this choice
+raises optimal accuracy from 86.35\% to 94.00\%, above a 90\% benchmark under
+common per-question limits. Matching the benchmark's mean use of both resources
+limits the network to 68.33\%. Two fixed-width codes preserve peak accuracy
+but exchange rank at a 90\% target as the price of a bit rises. In three environments with
+24 paired seeds, removing terminal reward residuals while preserving conditional
+means within replay blocks reduces mean policy regret by 6.00 percentage points
+after 5,376 updates. An empirical alternative shows no consistent advantage
+under a five-expert budget shift. On real inputs, feedback helps a controlled
+digit classifier, but the two routing policies take identical paths on all
+640 held-out science and math questions. On 84 separate math development
+items, forwarding the explanation with the answer improves on sending the
+answer alone (34 versus 20 correct), but two
+independent calls with a fixed selector solve 37. The value of a reply depends
+on which decisions it changes and what else the same resources could buy.
 \end{abstract}
 
-\section{Three decisions in sequential expert selection}
-\label{sec:intro}
+\section{Introduction}
+\label{sec:opening}
+The central question in budgeted model collaboration is when a network of
+heterogeneous small models can outperform a single large model. Comparing
+accuracy alone leaves two sources of improvement confounded: access to
+additional computation and the ability to direct that computation using
+information acquired along the way. We study the second source under explicit
+limits on computation, communication and calls.
 
-When can a network of heterogeneous small models answer more questions
-correctly than a single large model under the same compute and communication
-budgets? Even when the experts' strengths complement one another, the
-network must identify which expert is most likely to help on each question.
+A reply can indicate that the current answer is unreliable without indicating
+which expert would do better. A cascade with a predetermined order can already
+act on the first signal by continuing. To measure the value of the second,
+we compare controllers that share the right to stop and differ in when they
+must commit to the next expert. On real tasks we also distinguish selecting
+an existing answer from generating a new one after reading another model's work.
 
-Suppose expert A gives an uncertain answer. If B is at least as helpful as C
-whenever A is uncertain, a policy can commit to B in advance and use A's
-reply to decide whether to continue. Changing the next expert becomes valuable
-only if some replies favor B and others favor C. This distinction matters
-when each call consumes both compute and communication.
+\lead{Information and resources.}
+Sections~\ref{sec:formulation}--\ref{sec:bits} characterize when commitment loses
+value, derive the region in which a late choice is necessary to beat the benchmark,
+and price the messages needed to execute the resulting policy.
 
-Model cascades can save inference costs by stopping early, and routing can
-tailor the choice of model to each question
-\citep{chen2023,dekoninck2026}. We separate these decisions from the choice
-of a follow-up expert. Table~\ref{tab:policies} defines four nested policy
-classes. Within each experiment, all four use the same budgets, message format,
-and final decision rule. Each class contains the preceding one, so the optimal
-value cannot decrease. Policies fitted to finite data can rank differently on a test
-set. A larger model L serves as an external benchmark and is unavailable to
-the network. We compare accuracy against L only when both systems are feasible.
+\lead{Learning.}
+Section~\ref{sec:rl} uses exact policy values to separate errors made at execution
+from errors in training targets. We vary log size, optimization steps and reward
+noise separately, then test transfer to an unseen budget.
+
+\lead{Empirical scope.}
+Sections~\ref{sec:digits}--\ref{sec:discussion} compare the learned decisions
+with simpler rules, matched-call alternatives and a large model. We distinguish
+held-out comparisons from development studies that informed a decision to stop.
+
+\section{What counts as a fair comparison?}
+\label{sec:formulation}
+A question has an unknown label $Y$ and latent properties that affect each model's
+response. In the independent-answer experiments, each model's potential reply
+is fixed before the first call and hidden until requested. A controller buys a message from one node at a
+time. Its public history $h$ contains the ordered calls and messages, the unused nodes,
+and the remaining resources. The controller cannot inspect unpaid answers, and it cannot
+call the external comparator L. In a separate text-handoff experiment a recipient reads a
+previous answer and generates a \emph{new} response. That experiment changes the model
+of the world, not just the routing policy.
+
+\subsection{Feasibility before optimization}
+A node $j$ consumes compute $k_j$ and communication $d_j$. The one-use experts have local
+allowances of one invocation at their specified compute cost. The legal set $\mathcal F(h)$
+also enforces the global limits $(C,M,H)$ on cumulative compute $K$, communication $W$
+and calls. For variable payloads we reserve capacity before calling and charge the bits or bytes
+actually sent. Unused resources on another question cannot pay for an illegal call.
+Distribution of the input and controller overhead are outside this accounting.
+
+With terminal reward $\mathbf 1\{\hat Y=Y\}$, no discount, and nonnegative prices
+$\lambda_c,\lambda_m$, the Bayes decision in the finite simulator satisfies
+\begin{equation}
+ V^*(h)=\max\left\{\max_y P(Y=y\mid h),\,
+ \max_{j\in\mathcal F(h)}
+ \E\!\left[V^*(h,j,X_j)-\lambda_c k_j-\lambda_m d_j\mid h,j\right]\right\}.
+ \label{eq:bellman}
+\end{equation}
+The second term disappears when no call is legal. The posterior over hidden states
+updates by $b'(s)\propto b(s)P(X_j\mid s,h,j)$. Full histories therefore support
+backward induction without assuming that a compressed reply alone is Markov
+\citep{kaelbling1998}. This is a centralized partially observable decision
+process: experts emit observations, not strategic actions. When the protocol fixes a final vote, its conditional accuracy
+replaces the unrestricted first term.
 
 \begin{table}[htbp]
-\caption{Decisions available to each policy class. A diagnosis provides information about the question before the first expert answers.}
-\label{tab:policies}
-\centering
-\begin{tabularx}{\linewidth}{@{}llX@{}}
+\centering\small
+\caption{The policy comparison. Each row adds a decision to the rows above it.
+D is an optional diagnosis before any expert answer.}\label{tab:policies}
+\begin{tabularx}{\linewidth}{@{}llY@{}}
 \toprule
-Class & Decision added & Policy \\
+Class & Decision & What the controller may do \\
 \midrule
-S0 & Fixed sequence & Choose the full order and length in advance. \\
-S1 & Early stopping & Keep the order but allow any reply to trigger a stop. \\
-S2 & Initial routing & Choose an order after an optional diagnosis. The policy can still stop early. \\
-S3 & Adaptive selection & After each reply, stop or choose any feasible next expert. \\
+S0 & Fixed schedule & Choose the order and number of calls before seeing any messages.\\
+S1 & Stop & Keep the order but stop on the basis of any reply.\\
+S2 & Route & Use D to select the order, or lock it at the root if skipping D. Retain early stopping.\\
+S3 & Reconsider & After a reply, stop or select any feasible next expert.\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-With two calls, a diagnosis leaves room for just one answer. With three,
-the first expert can also report how well the diagnosis fits the question.
-We derive the value of diagnosis in Section~\ref{sec:diagnosis} and the value
-of changing experts in Sections~\ref{sec:selection} and~\ref{sec:resources}.
-The two simulations use different experts and signals, so their respective
-accuracies of 92.1\% and 94\% describe different problems. We then measure
-where learned policies lose accuracy and test whether real messages help
-select a better expert.
+\lead{Three meanings of a win.}
+We compare accuracy under common hard limits, accuracy under additional common
+\emph{mean} limits, and utility $U=P(\hat Y=Y)-\lambda_c\E K-\lambda_m\E W$.
+A gain on one criterion need not survive a change of criterion. We report L as infeasible
+rather than as a loser if it exceeds a cap. Within a protocol, nested policy classes
+give nondecreasing population optima; validation-selected policies need not preserve
+that ordering on held-out data.
 
-\section{When is a diagnosis worth its cost?}
-\label{sec:diagnosis}
-
-\subsection{Partial observability and two resource budgets}
-
-We model expert calls as a finite-horizon partially observable decision
-process \citep{kaelbling1998}. The binary label $Y$ is uniform and independent
-of the question type $Z$. In the two-expert experiment the hidden state
-$s=(Y,Z,X_A,X_B)$ has 16 possibilities, where $X_A,X_B$ are potential answers
-drawn before the first call. The orchestrator observes only the actions,
-messages it has paid for, and remaining budgets. Each node can be used once.
-Before calling a node, the orchestrator checks the compute cap $C$,
-communication cap $M$, local node budgets, and call limit $H$.
-
-For a public history $x$, taking action $a$ and observing $o$ updates the
-belief according to $b'(s)\propto b(s)P(o\mid s,a,x)$. Write $\mathcal F(x)$
-for the feasible calls and $(k_a,d_a)$ for the compute and communication
-consumed by a call. The optimal value satisfies
+\section{What must a reply reveal?}
+\label{sec:local}
+\subsection{Diagnosis can help before there is any feedback}
+Take two specialists with accuracies $m+h_0$ on their own type and $m-h_0\ge 1/2$
+on the other. With a uniform binary truth independent of type, symmetric errors and majority-type
+probability $p_0\ge 1/2$, the best fixed expert scores $F=m+h_0(2p_0-1)$.
+Suppose two calls are allowed, every two-call route fits, and there is no verifier.
+Given type, let the diagnosis be independent of truth and expert errors.
+A symmetric diagnosis with reliability $q_0\ge1/2$ changes the preferred expert on
+a minority report precisely when $(1-p_0)q_0>p_0(1-q_0)$, for $h_0>0$.
+The best route therefore scores
 \begin{equation}
-  V^*(x)=\max\left\{\max_y P(Y=y\mid x),\
-  \max_{a\in\mathcal F(x)}\left[
-  \E_{o\mid x,a}V^*(x,a,o)-\lambda_c k_a-\lambda_m d_a
-  \right]\right\}.
-  \label{eq:bellman}
+ F+2h_0[q_0-p_0]_+ .
+ \label{eq:diagnosis}
 \end{equation}
-If no call is feasible, the policy must stop. With zero prices the objective is
-accuracy $A$. Otherwise we maximize utility
-$U=A-\lambda_c\E K-\lambda_m\E D$, where $K$ and $D$ are total compute and
-communication. Both objectives enforce the hard caps on every question.
-We exclude the common costs of distributing the question, table lookup, and
-scheduling.
+Two binary answers do not improve on $F$ here: on disagreements the difference
+between the probabilities of a unique correct answer is the difference of the marginal
+accuracies. On agreements, following the common answer is optimal. The first answer
+bit by itself reveals no type information. At $m=.75,h_0=.20,p_0=.5,q_0=.9275$,
+diagnosis gives 92.1\%. The choice is over before the first expert answers.
+Appendix~\ref{app:two} shows why even adding a verifier need not change that conclusion.
 
-\subsection{An exact threshold for two calls}
-
-Each expert has accuracy $m+h$ on its own type and $m-h$ on the other,
-with $m-h\ge 1/2$. Let $p_0\ge 1/2$ be the majority type's probability and
-$q_0\ge 1/2$ the accuracy of the symmetric diagnostic signal. Assume all
-two-call routes are feasible and verification is unavailable. The best fixed
-expert achieves $F=m+h(2p_0-1)$. A minority signal changes the preferred
-expert only if $(1-p_0)q_0>p_0(1-q_0)$. When the experts disagree, the
-probability that only the majority specialist is correct exceeds the reverse
-probability by $2h(2p_0-1)$. Thus asking both in a fixed order cannot improve
-on $F$. With $[z]_+=\max(z,0)$ and incremental diagnostic cost $\kappa$,
+\subsection{The incremental value of changing the next expert}
+Fix a prefix. Write $Z$ for the information known when S2 commits and $X$ for the
+next paid reply. One further call is possible, with the same candidate set for all $X$
+at a given $Z$. Let $I_0$ indicate correctness on stopping and $I_j$ correctness after
+asking $j$, using the specified final rule. On the same question the net gain is
 \begin{equation}
-  A^*=F+2h[q_0-p_0]_+,\qquad
-  \Delta U_{\mathrm{diagnosis}}=2h[q_0-p_0]_+-\kappa .
-  \label{eq:diagnosis}
-\end{equation}
-A signal can change the chosen expert even when the accuracy gain falls
-short of its price. Beating L imposes a further requirement.
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{E2_adaptive_gains.pdf}
-\caption{Accuracy gain in percentage points (pp) from dynamic programming
-over a fixed order with early stopping, a greedy policy, and L in the two-expert
-experiment. Gray cells mark budgets that exclude L. The network beats L at
-12 of the 18 jointly feasible budgets. Six wins require adaptation.}
-\label{fig:diagnosis}
-\end{figure}
-
-At $m=0.75$, $h=0.20$, and $p_0=0.5$, the more reliable diagnosis
-($q_0=0.9275$) gives 92.1\% accuracy at cost $(3,3)$. L achieves 90\% at
-$(4,1)$. With compute priced at 0.01, the network's utility advantage
-vanishes at a communication price of 0.0155. At the default price of 0.02,
-the utility difference is $0.831-0.840=-0.009$. Figure~\ref{fig:diagnosis}
-shows how the hard caps affect accuracy. Appendix~\ref{app:protocol} gives
-the full four-node protocol and the price analysis.
-
-\section{When does the first answer change the best next expert?}
-\label{sec:selection}
-
-\subsection{A local criterion for changing experts}
-
-Fix the first expert. Let $Z$ denote the information available before its
-reply $X$. Suppose one call remains and the feasible candidates at a given
-$Z$ are the same for every $X$. Let $I_0$ indicate a correct final answer
-if we stop now and $I_j$ a correct final answer if we ask expert $j$.
-Asking $j$ can correct a mistake or turn a correct answer into an error.
-Subtracting the probability of the second event and the expected call cost
-from the probability of the first gives the net gain over stopping,
-\begin{equation}
-\begin{aligned}
+\begin{split}
 G_j(Z,X)={}&P(I_0=0,I_j=1\mid Z,X)-P(I_0=1,I_j=0\mid Z,X)\\
-           &-\E[\lambda_c K_j+\lambda_m D_j\mid Z,X].
-\end{aligned}
-\label{eq:gain}
+ &-\E[\lambda_c k_j+\lambda_m d_j\mid Z,X].
+\end{split}\label{eq:gain}
 \end{equation}
-Both policies can stop, so the value of having $j$ available is
-$g_j=[G_j]_+$. S2 chooses one candidate for each $Z$, whereas S3 can
-condition on each reply. The difference in optimal continuation values is
+The identity follows by expanding $I_j-I_0$. It is the reason we count both
+\emph{corrections} and \emph{induced errors}. A better standalone expert need not
+produce a better final answer under the controller's voting rule.
+
+\lead{Proposition 1 (common best candidate).}
+Put $g_j=[G_j]_+$ because either policy may stop. The local advantage of S3 is
 \begin{equation}
-  \Delta_{\mathrm{local}}
-  =\E_{Z,X}\!\left[\max_j g_j\right]
-  -\E_Z\!\left[\max_j\E[g_j\mid Z]\right]\ge 0 .
-  \label{eq:local}
+ \Delta=\E_{Z,X}\max_j g_j-\E_Z\max_j\E[g_j\mid Z]\ \ge 0 .
+ \label{eq:local}
 \end{equation}
+It vanishes exactly when almost every group $Z$ admits a candidate that maximizes
+$g_j$ for almost every $X$, allowing ties.
 
-To see when equality holds, let $j_Z$ maximize the conditional expectation
-for each $Z$. The gap is the expectation of the nonnegative quantity
-$\max_j g_j-g_{j_Z}$. It is zero exactly when, for almost every $Z$, one
-candidate is optimal for almost every reply, allowing ties. With two
-candidates, a strict gain requires that each be strictly better with positive
-probability within the same group. A local gain can disappear in the global
-comparison if a different precommitted route avoids that branch.
+\lead{Proof.}
+Here $[x]_+=\max(0,x)$. For the best fixed candidate $j_Z$, the difference is the expectation of
+$\max_j g_j-g_{j_Z}\ge0$. With two candidates put $d=g_B-g_C$. Within a group the
+gap is $\min\{\E[d_+\mid Z],\E[(-d)_+\mid Z]\}$. Both directions of strict advantage
+must occur within the \emph{same} group. If continuation is mandatory, omit clipping.
+This argument is local: another precommitted route might avoid the prefix entirely.
+We next optimize over all starting routes.
 
-\subsection{A three-expert model with a global solution}
-
-A diagnostic node D is available only as the first action. It costs $(1,1)$
-and reveals a uniform binary marker $Z$. One third of questions are easy.
-On hard questions the marker
-points to the better of B and C with probability $p$. Expert A costs $(2,2)$
-and returns an answer and a signal. It identifies easy questions perfectly.
-On hard questions its signal reports whether the marker points to the right
-specialist, with reliability $q$. B and C each cost $(2,1)$.
-The caps $(C,M,H)=(5,4,3)$ allow D and two experts but exclude calling
-all three experts. Table~\ref{tab:experts} gives their conditional accuracies.
+\section{When a third call changes the winner}
+\label{sec:global}
+Consider a binary task with a uniform truth $Y$ independent of a fair marker $Z$
+and the question type. D reveals $Z$ and is legal only at the root. For either
+value of $Z$, one third of questions are easy. On the rest, the better specialist
+is the one named by $Z$ with probability $p$, and the other with probability
+$1-p$. Expert A replies with an answer and
+a signal: \emph{easy}, \emph{match} or \emph{mismatch}. It identifies easy questions
+perfectly. On hard questions it reports whether the marker matches the specialty,
+with independent flip probability $1-q$. Both $p$ and $q$ lie in $[1/2,1]$.
 
 \begin{table}[htbp]
-\caption{Expert accuracy conditional on difficulty and specialty in the three-expert model.}
-\label{tab:experts}
-\centering
-\begin{tabular}{@{}lrrr@{}}
+\centering\small
+\caption{The three-expert model. Conditional accuracies are constructed,
+not fitted. Costs here are abstract units. L is the external 90\% benchmark at $(4,1)$.}\label{tab:experts}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrll@{}}
 \toprule
-Question type & A & B & C \\
+Node & Easy & Hard B & Hard C & Public message & $(k,d)$\\
 \midrule
-Easy & 96\% & 55\% & 55\% \\
-Hard, B is the specialist & 60\% & 95\% & 55\% \\
-Hard, C is the specialist & 60\% & 55\% & 95\% \\
+D & --- & --- & --- & Marker & $(1,1)$\\
+A & 96\% & 60\% & 60\% & Answer and signal & $(2,2)$\\
+B & 55\% & 95\% & 55\% & Answer & $(2,1)$\\
+C & 55\% & 55\% & 95\% & Answer & $(2,1)$\\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \end{table}
 
-With a uniform truth and symmetric errors, the best response to two conflicting
-binary answers is to follow the expert with higher conditional accuracy.
-Enumerating all first actions for $p,q\in[0.5,1]$ at zero prices gives an
-optimal two-call accuracy of 82\%. With three calls the optima are
+Conditional on type, the correctness vector is independent of the truth, marker and
+signal noise. In the main case the errors are conditionally independent. An expert's
+wrong answer is the other bit. The hard limits $(5,4,3)$ allow D and two experts,
+but not three experts. A's six messages are charged two abstract units here;
+Section~\ref{sec:bits} replaces this convention with fixed-length payload bits.
+
+\lead{Proposition 2 (a global threshold).}
+At zero prices the two-call optimum is $0.82$. With up to three calls, the optimal
+accuracies are
 \begin{equation}
 \begin{aligned}
-  A_{\mathrm{S2}}^*
-   &=0.32+\tfrac23\{0.55+0.40p+[0.05(1-p)q-0.35p(1-q)]_+\},\\
-  A_{\mathrm{S3}}^*
-   &=0.32+\tfrac23[0.55+0.40\max(p,q)] .
-\end{aligned}
-\label{eq:global}
+ A_2^*&=0.32+\tfrac23\left(0.55+0.40p+
+              [0.05(1-p)q-0.35p(1-q)]_+\right),\\
+ A_3^*&=0.32+\tfrac23\left(0.55+0.40\max\{p,q\}\right).
+\end{aligned}\label{eq:global}
 \end{equation}
-
-Without D, either specialist is equally likely to be best on a hard question.
-A followed by either specialist attains $0.96/3+2(0.75)/3=0.82$. After D,
-S2 commits to the indicated specialist. Only a mismatch signal can make it
-prefer A's answer, giving the positive part in Eq.~\eqref{eq:global}.
-S3 uses the posterior to choose B or C and selects the right specialist
-with probability $\max(p,q)$. Starting with B or C cannot improve on a
-precommitted route because the first answer bit reveals nothing about type.
-
-In the main case, $p=0.65$ and $q=0.95$, S2 attains 86.35\% and S3 attains
-94\%. In this family, a third call and adaptive selection are both necessary
-to strictly beat L exactly when $q>0.8$ and $A_{\mathrm{S2}}^*\le 0.90$.
-The parameter $q$ measures the reliability of a specific match signal.
-A model's self-reported confidence need not measure this probability.
-
-\section{How much of the gain survives resource controls?}
-\label{sec:resources}
-
-In the main case, S3 calls D and then A, stops on easy questions, and asks
-B or C on hard ones. If S2 stops more often, S3 might gain accuracy simply
-by making more calls. We control resource use in two ways.
-
-\subsection{Equal mean caps with unrestricted early stopping}
-
-Before each question, sample a feasible decision tree $i$ with probability
-$w_i$. Write $(a_i,c_i,m_i)$ for its accuracy, mean compute, and mean
-communication. For any mixture satisfying mean caps $(\bar c,\bar m)$ and
-any nonnegative prices $u,v$, adding back the priced resources gives
+The subscripts here denote S2 and S3, not the call limit. In particular, the third
+call and the freedom to change the next expert are \emph{both necessary} for a
+strict win over L exactly when
 \begin{equation}
-  \sum_i w_i a_i\le u\bar c+v\bar m+\max_i\{a_i-uc_i-vm_i\}.
-  \label{eq:bound}
+ q>0.8,\qquad 0.40p+[0.05(1-p)q-0.35p(1-q)]_+\le0.32 .
+ \label{eq:necessary}
 \end{equation}
-We solve a linear program over candidate trees and use its dual prices to
-maximize the last term over the full policy class by dynamic programming.
-If the upper bound exceeds the feasible value, we add the improving tree.
-Across 612 solves in three environments, the largest absolute gap between
-the two values was $3.8\times10^{-15}$.
+
+\lead{Why the maximum appears.}
+On a hard item, the match report either confirms the initial favorite or calls it into
+question. A mismatch makes the other specialist more likely only if
+$(1-p)q>p(1-q)$, or $q>p$. Otherwise S3 should ignore that report for choosing
+the next expert. S2 cannot redirect the call, but it can still discard the specialist's
+answer in favor of A. This fallback explains the positive term in its value.
+Appendix~\ref{app:global} rules out all alternative first actions.
+
+The construction assumes that the easy signal is reliable. At a 10\% rate of
+confusing easy and hard items the best S3 accuracy is 90.43\%; at 20\% it is
+86.87\%. Reselection still helps in the latter case, but no longer beats L
+(Table~\ref{tab:noise}).
+
+\subsection{The decision behind the 7.65-point gain}
+In the main case $(p,q)=(.65,.95)$, condition on D pointing to B. On a match report, B
+is the best follow-up. On a mismatch, the conditional probability that C is the
+specialist rises to $.35(.95)/.365=.9110$. Asking C now corrects 36.58\% of the
+branch and spoils 5.14\%. A controller committed to B should keep A's answer instead.
+The same reasoning applies with the roles reversed when D points to C.
 
 \begin{figure}[htbp]
-\centering
-\includegraphics[width=.86\linewidth]{frontier.pdf}
-\caption{Optimal accuracy under mean resource caps in the main case.
-The left panel fixes mean communication at or below 4 and the right panel
-fixes mean compute at or below 4. The dashed line covers only budgets
-where L is feasible. All paths obey the per-question caps.}
-\label{fig:frontier}
+\centering\small
+\input{figures/gain}
+\caption{When D points to B, a mismatch reverses the best follow-up. Bar length
+shows the larger of the two net gains over stopping, directed toward the better
+expert. The other expert adds zero because its answer can be ignored. Rates
+condition on A's signal; on easy items neither call helps.}\label{fig:gain}
+\end{figure}
+
+The mismatched branch has probability $.65(.05)+.35(.95)=.365$ on hard items.
+Weighting its gain by its frequency gives
+\[
+ \underbrace{\tfrac23}_{\text{hard}}\ \times\
+ \underbrace{.365}_{\text{mismatch given hard}}\ \times\
+ \underbrace{.31438356\ldots}_{\text{net gain on branch}}=.0765.
+\]
+Here the local comparison explains the entire global difference. A fixed route
+that starts elsewhere does no better.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Main case under the same hard limits. The first four rows maximize
+accuracy, breaking ties by lower compute then communication.}\label{tab:main}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrl@{}}
+\toprule
+Policy & Accuracy & Mean $K$ & Mean $W$ & What changes\\
+\midrule
+S0 & 83.00\% & 5.000 & 4.000 & Fixed calls\\
+S1 & 83.00\% & 3.667 & 3.333 & Stops earlier\\
+S2 & 86.35\% & 3.847 & 3.423 & Routes by D\\
+S3 & \emphnum{94.00\%} & 4.333 & 3.667 & Routes by D and A\\
+L  & 90.00\% & 4.000 & 1.000 & One model\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\lead{Did S3 simply ask more questions?}
+Force both policies to call D and A, stop on easy items and call one specialist
+on \emph{every} hard item. Both now consume exactly the same resources on each
+question, averaging $(13/3,11/3)$. The shared Bayes rule lets S2 ignore an unsuitable
+answer. The scores remain 86.35\% and 94.00\%. At $(.90,.65)$ both score 92.67\%.
+This control isolates identity but changes the stopping rule. We next restore the
+right to stop and instead match mean allowances.
+
+\section{The same network can win or lose}
+\label{sec:frontier}
+Let $i$ index complete deterministic trees satisfying the hard limits and the
+commitment rules of one class. Write $(a_i,c_i,m_i)$ for accuracy and both expected
+costs. Before seeing a question, sample a tree with probability $w_i$. Maximize
+$\sum_i w_i a_i$ over the probability simplex subject to $\sum_iw_i c_i\le\bar c$
+and $\sum_iw_i m_i\le\bar m$. No sampled tree may exceed a hard limit on any path.
+
+For every $u,v\ge0$, adding the resource charges back to the best priced tree gives
+\begin{equation}
+ \sum_i w_i a_i \le u\bar c+v\bar m+\max_i(a_i-uc_i-vm_i).
+ \label{eq:dual}
+\end{equation}
+We solve a restricted linear program, take its dual prices, and find the maximizing
+tree by backward induction. An improving tree becomes a new column. When the bound
+meets the achieved accuracy, no missing tree can improve it. The largest absolute
+gap across 612 solves was $3.8\times10^{-15}$.
+
+\begin{figure}[htbp]
+\centering\small
+\input{figures/frontier}
+\caption{Optimal accuracy as one mean allowance increases. S3 can change the
+next expert after a reply; S2 cannot. Each point is solved separately under
+the same hard limits. The dashed gray line shows L only where feasible.
+Communication is in abstract units.}\label{fig:frontier}
 \end{figure}
 
 \begin{table}[htbp]
-\caption{Optimal accuracy at common mean caps. Gain is S3 minus S2 in
-percentage points. L requires four units of compute and one of communication.}
-\label{tab:caps}
-\centering
+\centering\small
+\caption{Matching different reference costs answers different questions.
+The first row uses unrounded S2 costs. Gains are in percentage points (pp).}\label{tab:means}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
 \toprule
-Mean caps $(\bar c,\bar m)$ & S2 & S3 & Gain (pp) & L \\
+Mean caps $(\bar c,\bar m)$ & S2 & S3 & Gain (pp) & L\\
 \midrule
-$(3.8467,3.4233)$, S2 usage & 86.35\% & 89.41\% & 3.06 & Infeasible \\
-$(4,4)$                   & 86.35\% & 90.86\% & 4.51 & 90\% \\
-$(5,4)$                   & 86.35\% & 94.00\% & 7.65 & 90\% \\
-$(4,1)$, L usage          & 68.33\% & 68.33\% & 0.00 & 90\% \\
+$(3.8467,3.4233)$, S2 usage & 86.35\% & 89.41\% & 3.06 & Infeasible\\
+$(4,4)$ & 86.35\% & 90.86\% & 4.51 & 90\%\\
+$(5,4)$ & 86.35\% & 94.00\% & 7.65 & 90\%\\
+$(4,1)$, L usage & 68.33\% & 68.33\% & 0.00 & 90\%\\
 \bottomrule
 \end{tabular*}
 \end{table}
 
-At S2's mean usage (Table~\ref{tab:caps}), S3 takes the full adaptive
-route with probability $277/350$ and asks only A otherwise. The mixture
-uses the entire compute allowance and 3.3190 units of communication.
-At prices $(33/350,0)$, Eq.~\eqref{eq:bound} certifies its optimality.
-Figure~\ref{fig:frontier} shows why the comparison with L depends on the
-budget. At L's own consumption, both networks fall to 68.33\%.
+At L's \emph{mean} compute allowance the network can win if it can communicate more. At L's
+own consumption of \emph{both} resources, asking B alone is already optimal.
+Even without extra mean limits, at prices $(.01,.02)$ the best network utility is
+$.94-.01(13/3)-.02(11/3)=.8233$, below L's $.8400$. A win in accuracy does not
+establish a win in utility.
 
-\subsection{Equal per-question usage with a fixed stopping rule}
+\section{How many bits does a decision need?}
+\label{sec:bits}
+A's raw message has six possibilities. Charging it two abstract units is convenient
+for learning experiments but cannot represent a lossless two-bit protocol. We now
+charge D, B and C one bit each. A must use one fixed, deterministic local mapping,
+without reading D. An alphabet of size $k$ costs $\lceil\log_2 k\rceil$ bits. No
+variable-length or interactive code is allowed until we relax the width restriction in
+Section~\ref{sec:prefix}.
 
-Both policies call D and A, stop on easy questions, and ask one more expert
-on hard questions. Each uses $(4.3333,3.6667)$ on average. In the main case,
-switching from S2 to S3 still raises accuracy from 86.35\% to 94\%.
-At $p=0.90,q=0.65$, both achieve 92.67\%. This comparison restricts early
-stopping, so its gain cannot be added to the gain under equal mean caps.
-
-\section{Where do learned policies lose accuracy?}
-\label{sec:learning}
-
-\subsection{Paired training on the same replay batches}
-
-We compare tabular Double Q-learning and a double deep Q-network (DDQN)
-\citep{watkins1992,vanhasselt2016}. For each of ten paired seeds per
-environment, we sample feasible actions uniformly on 4,000 training questions.
-Both learners share the logged transitions and replay indices. An online
-estimator selects the action and a frozen target evaluates it. We synchronize
-the estimators every 50 updates.
-
-At each of two stages of the same training run, we select among four
-checkpoints on an independent validation set of 1,000 questions. We rank
-checkpoints by accuracy, breaking ties by lower compute and then lower
-communication. We evaluate each selected policy exactly under the known
-distribution. Table~\ref{tab:learning} compares the main case with two
-controls. The low-signal case has $p=0.90$ and $q=0.65$, so S2 is already
-optimal. The boundary case has $p=0.65$ and $q=0.80$, so S3 ties L at 90\%.
+\lead{Proposition 3 (sufficient for peak accuracy).}
+For the symmetric family of Section~\ref{sec:global}, four total bits suffice to
+match the five-bit lossless optimum at $C=5,H=3$. On easy items send A's answer;
+on hard items send only whether the diagnosis matches. In the raw order
+$(E0,E1,M0,M1,N0,N1)$, where $N$ means mismatch, the code is
+$\mathtt{012233}$. Its four symbols cost two bits. The controller calls D and A,
+then stops on easy items or follows the better of the marker and the interpreted
+report on hard ones. This attains $A_3^*$ in Eq.~\eqref{eq:global}. Lossless messages
+can simulate any such code, so they give a matching upper bound.
 
 \begin{table}[htbp]
-\caption{Mean accuracy over ten paired seeds. Differences are tabular minus
-DDQN in percentage points, with 95\% intervals from 2,000 paired bootstrap
-resamples of seeds. We compute differences before rounding.}
-\label{tab:learning}
-\centering
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\centering\small
+\caption{Main case: optimal S3 accuracy (\%) at fixed protocol widths.
+Each column is a different protocol, not a restriction that more capacity forces
+the use of more bits.}\label{tab:width}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrrr@{}}
 \toprule
-Case & Transitions & Tabular & DDQN & Difference & 95\% interval \\
+Total bits & Answer only & Best 1 bit & Signal only & Decision code & Lossless\\
+ & 1 bit & & 2 bits & 2 bits & 3 bits\\
 \midrule
-Main       & 49,152  & 81.57\% & 82.28\% & $-0.71$ & $[-2.58,0.94]$ \\
-Main       & 344,064 & 90.41\% & 84.38\% & $+6.04$ & $[3.04,8.73]$ \\
-Low signal & 344,064 & 90.44\% & 91.29\% & $-0.85$ & $[-2.56,0.88]$ \\
-Boundary   & 344,064 & 84.27\% & 82.95\% & $+1.33$ & $[-1.81,3.74]$ \\
+2 & 72.33 & 75.17 & 72.33 & 72.33 & 72.33\\
+3 & 72.33 & 80.33 & 72.33 & 82.00 & 72.33\\
+4 & 72.33 & 80.33 & 80.33 & \emphnum{94.00} & 82.00\\
+5 & 72.33 & 80.33 & 80.33 & 94.00 & 94.00\\
 \bottomrule
 \end{tabular*}
 \end{table}
 
-After 344,064 transitions in the main case, the tabular policy gains
-6.04 points over DDQN while using 0.077 more units of compute and 0.1885
-more units of communication on average. In the low-signal and boundary
-cases, both intervals include zero. Even in the main case, the interval
-measures a difference between learners. It leaves open whether either
-learner reliably beats L.
+\lead{Why fewer details can help.}
+At four bits a lossless A exhausts the payload after D. The decision code leaves
+one bit for the selected specialist. Exact enumeration establishes that in the main
+case no three-bit route wins, and no route with $C\le4,M=4$ wins. The cap, not
+a change in the underlying specialists, determines which question can be asked.
 
-\subsection{Decomposing the gap along visited histories}
+We also enumerate all 203 partitions of A's raw alphabet at each of 40 settings
+of $(p,q)$. At four total bits, 20 settings need only three symbols to match the
+lossless optimum; 20 need four. Both alphabets cost two bits. For instance,
+at $(.90,.60)$ the hard-item match information can be merged into one symbol:
+the marker already selects the better expert. At $(.65,.95)$ it cannot.
 
-For action $a$ at history $x$, let $\delta(x,a)=V^*(x)-Q^*(x,a)$.
-Expanding $Q^*$ as the expected immediate reward plus the optimal value at
-the next history makes the intermediate values cancel. With the terminal
-decision at time $T$ and zero value thereafter,
-\begin{equation}
- V^*(x_0)-V^\pi(x_0)=\E_\pi\!\left[\sum_{t=0}^{T}\delta(x_t,a_t)\right].
- \label{eq:loss}
-\end{equation}
-At each history we first compare stopping with continuing. If the policy
-continues, we compare diagnosis with asking an expert and then evaluate
-the choice of the first or a later expert. If it stops, we measure the
-loss from its final prediction. These five nonnegative components partition
-the gap along the policy's own trajectories. They do not predict the causal
-effect of replacing a single component.
+\subsection{What the discarded bit was worth}
+Now minimize one mean cost while attaining 90\% and holding the other mean cap at
+four. The hard limits remain $(5,4,3)$. The minimum mean communication is
+$751/231$ in both numerical ledgers, once in abstract units and once in bits.
+The minimum mean compute, however, rises from $43/11$ to $130/33$.
 
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=.79\linewidth]{losses.pdf}
-\caption{Five sources of accuracy loss relative to the optimum. High denotes
-the main case $(p,q)=(0.65,0.95)$, Low denotes $(0.90,0.65)$, and Boundary
-denotes $(0.65,0.80)$. Labels give the total loss in percentage points.}
-\label{fig:losses}
-\end{figure}
+The lower-compute mixture in the abstract model sometimes calls A alone and uses its
+answer even on hard questions. The decision code has discarded precisely that
+answer. It also removes S2's fallback on mismatches: under this code S2 scores
+86.00\%, not 86.35\%. The best fixed encoder preserves 94\%, but cannot preserve the
+entire resource frontier. Appendix~\ref{app:cert} proves the two minima with
+lower bounds and explicit mixtures. They are separate optimizations.
 
-In the main case after longer training, DDQN starts with a diagnosis in
-seven of ten runs, compared with all ten for the tabular learner.
-Diagnosis and follow-up selection together account for 6.99 of DDQN's
-9.62 lost points (Figure~\ref{fig:losses}). Most of the gap arises while
-the policy is still gathering information.
+\subsection{The cheapest code depends on the objective}
+\label{sec:prices}
+We now compare both protocols on \emph{one} physical ledger. Raise the hard
+limit from four to five bits for every code; keep $C=5,H=3$ and
+$(p,q)=(.65,.95)$. Both the three-bit lossless reply and the two-bit decision
+reply reach 94\%. The difference emerges at a lower accuracy target, where the
+controller can save compute by sometimes buying A's answer alone.
 
-\section{Can a policy use a correct alternative on real tasks?}
-\label{sec:tasks}
-
-\subsection{Sentiment classification across review domains}
-
-We deduplicate the multi-domain sentiment data of \citet{blitzer2007}
-by bag-of-words representation. We train separate naive Bayes experts on
-books, DVDs, and electronics, holding out the kitchen domain entirely.
-The splits contain 2,935 reviews for training the base models, 1,176 for
-training the orchestrator, 588 for validation, and 1,177 for in-domain
-testing. D predicts the domain. Each expert returns a binary label and a
-bit indicating confidence of at least 0.8. We measure compute by feature
-count and communication in bits. Policies see only the messages they have
-obtained.
+\lead{Proposition 4 (a price threshold at equal accuracy).}
+Fix one of the 203 deterministic partitions of A's six messages for all
+questions. Charge its shortest fixed width and allow mixtures of legal S3
+trees for that partition. Write $c=\E K$ and $m=\E W$. At accuracy at least
+90\%, with no additional mean cap, the minimum of $c+\lambda m$ for $\lambda>0$
+is the lower envelope of the three lines below.
 
 \begin{table}[htbp]
-\caption{In-domain reviews under caps of 5 compute units and 6 bits.
-Resource use is averaged over questions. Each accuracy difference compares
-a policy with the preceding row in percentage points.}
-\label{tab:reviews}
-\centering
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\centering\small
+\caption{Exposed cost pairs at 90\% accuracy. The price is in compute
+units per bit. Adjacent rows tie at their shared endpoint.}\label{tab:switch}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrl@{}}
 \toprule
-Policy & Accuracy & Compute & Bits & Difference & 95\% interval \\
+A's code & Alternative to the full route & $c$ & $m$ & Optimal price interval\\
 \midrule
-S0 Fixed       & 78.16\% & 5.00 & 6.00 & --- & --- \\
-S1 Early stop  & 78.16\% & 4.09 & 5.09 & $0.00$ & $[0.00,0.00]$ \\
-S2 Routed      & 80.63\% & 3.12 & 4.12 & $+2.46$ & $[0.76,4.16]$ \\
-S3 Adaptive    & 80.63\% & 3.12 & 4.12 & $0.00$ & $[-0.42,0.42]$ \\
+Lossless & Ask A alone & $43/11$ & $48/11$ & $0<\lambda\le1/34$\\
+Decision & Guess & $130/33$ & $10/3$ & $1/34\le\lambda\le7/19$\\
+Decision & Ask B alone & $131/33$ & $751/231$ & $\lambda\ge7/19$\\
 \bottomrule
 \end{tabular*}
 \end{table}
 
-Initial routing corrects 68 errors and introduces 39 relative to S1
-(Table~\ref{tab:reviews}). S3 changes the expert on just 17 reviews,
-correcting three errors and introducing three. On the 1,978 held-out kitchen
-reviews, the initial routing gain shrinks to 0.15 points and its interval
-includes zero. The larger logistic regression model L exceeds the $(5,6)$
-budget. At $(60,8)$, S3 reaches 81.31\% in-domain accuracy and L reaches
-83.60\%.
+\lead{Proof.}
+For each partition, solve the target-constrained pricing problem in
+Appendix~\ref{app:codes}. Fourteen partitions reach the target. Exact support
+checks at the two breakpoints and the two limiting objectives certify the
+three rows. Equating adjacent costs gives $1/34$ and $7/19$.
+The first crossing changes the message; the second changes the fallback
+\emph{within} the decision code. Randomizing between different codes is
+not allowed.
 
-\subsection{Language models and the limits of answer selection}
+\lead{A mean cap can reverse the ranking.}
+With mean communication limited to four bits, the lossless fixed-width
+protocol reaches at most $67/75=89.33\%$. The decision code still attains
+90\% at $c=130/33$. Yet the lossless protocol needs \emph{less} compute
+when the mean cap is removed. Peak accuracy alone cannot identify the most
+efficient representation.
 
-We use Qwen3-4B-Instruct-2507 (A), Mistral-7B-Instruct-v0.3 (B),
-SmolLM3-3B (C), and Qwen3-14B (L). We run BF16 inference on a single L40
-with a limit of 192 new tokens. After deduplicating normalized question
-stems, we use 160 training and 32 development questions each for
-ARC-Challenge and GSM8K. ARC-Easy reuses the frozen ARC-Challenge policy.
-We cache independent answers by question. D reports a question-length bin,
-and a ranking learned on the training set breaks ties in the vote.
+\subsection{Which restriction made lossless transmission fail?}
+\label{sec:prefix}
+The fixed-width protocol pays three bits even for the most frequent messages.
+A lossless Huffman code \citep{huffman1952} uses lengths $(3,3,2,2,3,3)$
+in the same raw order. It restores the minimum $c=43/11$ at 90\%, now using
+$13003/3300\simeq3.940$ mean bits. It obeys the same five-bit path limit.
 
-\begin{table}[htbp]
-\caption{Correct answers under the main language model budget. Union counts
-questions that at least one small model answers correctly. Oracle gives
-the best post hoc count in either policy class. S2 and S3 have the same
-frozen score. The last two columns report S3 minus L in percentage points.}
-\label{tab:language}
-\centering
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
-\toprule
-Test set & $n$ & Union & Oracle & S2/S3 & L & Gap & 95\% interval \\
-\midrule
-ARC-Challenge & 256 & 244 & 232 & 232 & 239 & $-2.73$ & $[-5.86,0.39]$ \\
-GSM8K         & 256 & 74  & 56  & 54  & 89  & $-13.67$ & $[-19.53,-7.81]$ \\
-ARC-Easy      & 128 & 126 & 124 & 123 & 124 & $-0.78$ & $[-3.91,2.34]$ \\
-\bottomrule
-\end{tabular*}
-\end{table}
+Reverse the constraint: with $c\le4$, the fewest mean bits are 4.095 for
+fixed-width lossless, 3.738 for this Huffman code and \emphnum{3.175} for
+the best prefix lengths of the decision code. The controller benefits from
+discarding the hard-item answer when bits are scarce, but benefits from
+keeping that answer when compute is scarce. These are comparisons of specified
+code families, not a universal bound on lossless coding.
 
-The oracle in Table~\ref{tab:language} uses test labels to enumerate
-policies under the specified features, budget, and voting rule. S2 and S3
-have equal oracle values on these samples. Only the frozen policies give
-held-out scores. They take identical paths and return identical answers on
-all 640 questions. We bootstrap paired questions for the intervals.
-An interval containing zero does not establish equivalence.
-
-\paragraph{Two limits on accuracy.}
-On ARC-Challenge, another expert is correct on 12 of A's 24 errors. Yet A
-always reports high confidence, the vote favors A in a two-way disagreement,
-and the main budget rules out asking all three experts. On GSM8K, even a
-selector that knows which independent answer is correct can solve only 74
-questions, short of L's 89. Generating a new answer with additional context
-can change this ceiling.
-
-\section{What does extra communication change?}
-\label{sec:feedback}
-
-\subsection{Varying the information available to the router}
-
-We fix A, B, or C as the first expert and require the router to pick one
-of the other two. We keep the final decision rule and message format fixed.
-Starting from the diagnosis alone, we successively add features of the first
-answer, its confidence, and, for language tasks, its explanation. Four-fold
-cross-fitting estimates the difference in correctness between the two
-follow-up routes. We select and freeze 33 rules from 693 candidates using
-validation performance. This retrospective analysis isolates expert choice.
-It leaves early stopping and message compression untested.
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=.92\linewidth]{feedback.pdf}
-\caption{Change in accuracy relative to routing by diagnosis alone, using
-all available features for each task and first expert. Points and intervals
-show observed gains alongside predicted gains. The pointwise 95\% intervals
-capture question sampling with fixed policies. They exclude uncertainty
-from retraining and model selection.}
-\label{fig:feedback}
-\end{figure}
-
-Of 39 comparisons against the baseline, 23 never change the selected
-expert and 16 do so at least once. All 39 pointwise 95\% intervals include
-zero. Figure~\ref{fig:feedback} shows the richest feature set for each task.
-On in-domain reviews starting with A, the router with access to confidence
-switches experts 410 times, correcting 27 errors and introducing 27.
-On GSM8K starting with B, the router with explanation features switches
-23 times, correcting three errors and introducing six. Frequent switching
-alone says little about net accuracy.
-
-\subsection{Fixing the recipient and varying the order of the output fields}
-
-On an initial subset of 64 GSM8K questions, C solves eight independently
-and 45 after reading A's answer and explanation. However, 12 forwarded
-messages already exceed 192 bytes, and the correct number appears near the
-end of A's explanation on most corrected questions. We therefore test
-whether changing the order in which A generates its answer and explanation
-can recover the gain.
-
-We use 64 new, nonoverlapping questions, a single A40, greedy decoding,
-and the same 192-token generation limit. We allow 144 bytes for the message
-to C and reserve 48 bytes for the reply. When the message is too long or
-the explanation is empty, the system falls back to A's answer.
-
-\begin{table}[htbp]
-\caption{Output order on 64 new GSM8K questions. The first three numeric
-columns count correct answers. The handoff score includes fallback to A.}
-\label{tab:order}
-\centering
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
-\toprule
-Output order & A alone & L alone & A $\to$ C & Calls to C \\
-\midrule
-Answer before explanation & 19 & 28 & 35 & 41 \\
-Explanation before answer & 56 & 41 & 56 & 50 \\
-\bottomrule
-\end{tabular*}
-\end{table}
-
-When explanations come first, C returns the same answer as A on all 50
-handoffs (Table~\ref{tab:order}). Using A alone saves 1.10 seconds of
-generation time on average. The gain in this comparison comes from the
-output protocol. The recipient never changes.
-
-\section{Discussion and limitations}
-\label{sec:discussion}
-
-A network of small models can outperform a larger model when the experts
-make complementary errors, their messages identify the right expert to ask,
-and the budget permits that route. The final decision rule must be able to
-use the new answer, and a learner must discover the route. Even then,
-higher accuracy can come with higher communication costs and lower utility.
-Table~\ref{tab:diagnostics} distinguishes three reasons why a network can
-fall short.
-
-\begin{table}[htbp]
-\caption{Three possible limits on the accuracy of a small-model network.}
-\label{tab:diagnostics}
-\centering
-\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
-\toprule
-Limiting factor & Diagnostic & Evidence \\
-\midrule
-Candidate answers &
-Count questions with any correct candidate before choosing among them. &
-The GSM8K union covers 74 questions, compared with 89 for L. \\
-\addlinespace
-Information or budget &
-Compare S2 and S3 under the same budget and check whether a new answer can change the vote. &
-On ARC-Challenge, the vote and call budget leave correct alternatives unused. \\
-\addlinespace
-Learning &
-Compare the learned policy with the optimum on the same distribution and trace the gap by decision. &
-DDQN loses most accuracy at diagnosis and follow-up selection in the main case. \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\subsection{Cost measurements}
-For the language tasks we assign D, A, B, C, and L compute costs of 1, 5,
-8, 4, and 15 units. These are proxies for the cost of calls. The main
-budget allows 15 compute units, 192 bytes, and three actions. On both ARC
-tasks S3 asks only A, using 5 units and 26 bytes, compared with L's 15 units
-and 26 bytes. On GSM8K the corresponding averages are 6.98 units and 38.21
-bytes for S3 and 15 units and 28.03 bytes for L.
-
-We reserve 48 bytes per independent answer and one byte for diagnosis.
-Across all five budgets, even the longest route allowed by compute and
-the call limit reserves fewer bytes than the communication cap. We can
-compare bytes sent, but these experiments cannot identify what tightening
-the communication cap would do. Lower compute usage need not imply lower
-latency. Online timing covers only 12 questions per task and policy, too
-few to infer deployment speed at scale.
-
-\subsection{Scope of the comparison}
-Using a common stopping option and final decision rule isolates the value
-of changing the next expert. We did not retrain external routers on the same
-model pool, so the comparison cannot establish superiority to general
-routing methods. The real tasks cover a limited set of models, prompts, and
-features. Whether the continuous thresholds in our synthetic models hold
-on real tasks remains open.
-
-\subsection*{AI use statement}
-We used generative AI to translate the original Chinese manuscript into
-English, edit the prose, format the paper in \LaTeX{}, and check and format
-the references.
-
-\subsection*{Reproducibility statement}
-The main comparisons use a single archive of runs.
-Appendix~\ref{app:protocol} specifies the simulation protocol,
-Appendix~\ref{app:robustness} reports sensitivity checks, and
-Appendix~\ref{app:archive} identifies the supporting files and documents
-differences across training environments.
-
-\bibliographystyle{iclr2027_conference}
-\bibliography{report}
-
-\clearpage
-\appendix
-\section{Two-expert protocol and bounds}
-\label{app:protocol}
-
-\paragraph{Nodes and correlated errors.}
-D, A, B, and the verifier V have local compute budgets of $(1,2,2,1)$.
-The default per-question caps are $(C,M,H)=(6,5,4)$. The basic and
-reliable diagnoses use the same node D and cost $(1,1)$ and $(1,2)$,
-respectively. With recognition probability $r=0.95$ and a transmission
-flip probability $\eta$ of 0.15 or 0.025, the effective reliability is
-$r(1-\eta)+(1-r)\eta$. Each expert costs $(2,1)$. Given conditional
-accuracies $a,b$, the experts share a uniform random draw with probability
-$g$ and draw independently otherwise. With $g=0.30$ by default, their joint
-probability of being correct is
-\[
-  P(X_A=Y,X_B=Y\mid Z)=(1-g)ab+g\min(a,b).
-\]
-
-\paragraph{Verification.}
-V costs $(1,2)$ and can check only the most recent answer. It accepts
-a correct answer with probability $\alpha=0.85$ and an incorrect one with
-probability $\beta=0.30$. Suppose the final available call verifies a
-candidate with posterior correctness probability $s\ge 1/2$. After a
-rejection, flipping the answer strictly improves accuracy exactly when
-\[
-  (1-s)(1-\beta)>s(1-\alpha)
-  \quad\Longleftrightarrow\quad s<\frac{14}{17}.
-\]
-If another call is possible, this threshold alone no longer determines
-the value of verification.
-
-\paragraph{An upper bound below L.}
-Revealing the type and both potential answers for free and allowing one
-verification of either answer gives an upper bound on the original protocol.
-At $h=0.10$, the bound is 87.3625\% for $g=0$ and 85.75\% for $g=1$.
-Each fixed decision rule has accuracy affine in $g$. The maximum over
-rules is convex, so the bound stays below 90\% throughout $[0,1]$.
-
-\paragraph{Communication price.}
-With compute priced at 0.01 and communication at $t$, the utility
-advantage of the reliable diagnosis route over L is
-\[
-  U_{\mathrm{route}}-U_{\mathrm L}
-  =(0.921-0.90)-0.01(3-4)-t(3-1)=0.031-2t.
-\]
-Enumeration and dynamic programming both certify this route as optimal at $t=0$ and
-$t=0.02$. The optimal advantage is convex in $t$, bounded above by the
-chord between the endpoints and below by the route's own linear advantage.
-The two bounds coincide. At $t=0.02$ and $t=0.12$ the optimal advantage
-is negative, so convexity excludes a second crossing between them. The
-unique break-even price in the range studied is 0.0155.
-
-\section{Sensitivity and training objectives}
-\label{app:robustness}
-
-Increasing the call limit from two to four improves accuracy in 51 of
-198 two-expert settings. In none does the increase produce a first win
-over 90\%. In the three-expert sweep, 210 of 945 settings require both a
-third call and adaptive selection to strictly beat L. These counts describe
-the chosen grid. They do not estimate how frequently these conditions occur
-in practice. In the main case, raising the difficulty reporting error rate
-from zero to 10\% and then 20\% reduces S3 accuracy from 94\% to 90.43\%
-and 86.87\%, respectively. Selection can still help even when S3 loses to L.
-
-Two-expert tabular Q-learning indexes states by public history, uses a
-discount factor of one, charges the negative call cost at each request,
-and awards a terminal indicator for a correct answer. In the default
-ten-seed experiment, optimizing accuracy and optimizing utility both yield
-92.1\% accuracy. Switching to the utility objective reduces mean calls from
-2.800 to 2.113 and raises utility at common prices from 0.79700 to 0.82762.
-Across budgets, a shared DDQN does not consistently outperform separate
-policies selected by route feasibility.
-
-\clearpage
-\section{Reproducing the comparisons}
-\label{app:archive}
-
-\subsection{Cross-platform checks}
-Retraining in a different environment changes accuracy for seven long-run
-DDQN seeds across the three settings. The main-case mean shifts from
-84.38\% on Windows to 83.62\% on macOS. For these seeds, the implementations before and after
-refactoring produce the same policies, checkpoints, and accuracies when
-run on the same machine. The cause of the cross-platform discrepancy
-remains unresolved. In both runs, tabular Double Q-learning outperforms
-DDQN in the main case after 344,064 transitions. We keep their intervals
-separate.
-
-\subsection{Evidence by section}
-Run \texttt{make check} from the repository root to verify the archived
-results. The reproduction guide is in \path{docs/reproducibility.md}.
-The following paths are relative to the repository root.
-
-\begin{description}
-\raggedright
-\item[Study design.] See \path{docs/research/} for \path{protocol.md},
-  \path{findings.md}, \path{literature.md}, and \path{evidence-audit.md}.
-  The results index is \path{results/README.md}.
-\item[Diagnosis.] See \path{configs/base.json} and the files
-  \path{adaptation.csv}, \path{comparisons.csv}, and \path{pareto.csv}
-  in \path{results/routing/tables/}.
-\item[Expert selection.] See \path{docs/research/selection.md},
-  \path{docs/research/feedback-value.md}, and
-  \path{results/selection/selection.csv}.
-\item[Resource controls and learning.] In \path{results/analysis/},
-  \path{frontier.csv}, \path{mixtures.csv}, and \path{equal-calls.csv}
-  record the resource comparisons. The learning analysis uses
-  \path{paired.csv}, \path{losses.csv}, \path{attribution.csv}, and
-  \path{nodes.csv}. See also \path{results/analysis/README.md}.
-\item[Reviews and language models.] Under \path{results/benchmarks/},
-  see \path{reviews/paired.csv} and
-  \path{llm-formal-bf16/evaluation/primary.csv}.
-\item[Feedback and output order.] See \path{results/analysis/feedback.csv}
-  and \path{results/benchmarks/gsm-a40/gsm-paired.csv}.
-\end{description}
-
+\input{learning}
+\input{evidence}
+\input{appendix}
 \end{document}

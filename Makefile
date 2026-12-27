@@ -1,4 +1,4 @@
-.PHONY: check test report
+.PHONY: check test test-p1 test-review2 report
 PYTHON ?= python
 BUILD := $(CURDIR)/runs/report
 
@@ -9,6 +9,12 @@ check:
 
 test:
 	$(PYTHON) -m pytest -q tests
+
+test-p1:
+	$(PYTHON) -m pytest -q validation/test_p1.py
+
+test-review2:
+	$(PYTHON) -m pytest -q validation/test_review2.py
 
 report:
 	mkdir -p "$(BUILD)"

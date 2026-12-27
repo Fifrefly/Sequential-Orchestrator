@@ -16,6 +16,59 @@ make check
 
 `orchestrator.analysis.verify` 默认只读归档。它检查源文件和数据指纹，重放策略，核验资源约束、LP 对偶上界和逐题纠错算术。归档有 24 项精确策略、612 个前沿解、120 份学习策略、2,832 条访问历史、54 组反馈配置与 36,075 条配对记录。后两项含同一道题的重复对照。
 
+## P0：通信边界与独立重选测试
+
+[实验协议、命题和结论](research/p0-experiments.md) · [归档结果](../results/p0/)
+
+```bash
+P0=runs/p0-repro
+python -m orchestrator.analysis.p0_communication --out "$P0"
+python -m orchestrator.analysis.p0_boundary --out "$P0"
+python -m orchestrator.benchmarks.p0_reviews \
+  --joint results/benchmarks/reviews/joint.csv --out "$P0"
+python -m orchestrator.benchmarks.p0_digits freeze --frozen "$P0/digits-frozen.json"
+python -m orchestrator.benchmarks.p0_digits score \
+  --frozen "$P0/digits-frozen.json" --out "$P0"
+```
+
+使用新的输出目录。无需网络或 GPU；数字数据随 scikit-learn 安装。`freeze` 不生成测试回复，也不会覆盖已有的冻结文件。`score` 验证冻结的源文件、依赖版本、数据和模型指纹，再在独立测试集上评分。只核验原始冻结规则，可在 `score` 中用 `--frozen results/p0/digits-frozen.json`，保留本地输出目录。同环境下用 `diff -qr results/p0 "$P0"` 检查一致性；跨平台数值差异以可行性、目标值、精确证书和配对计数为准，不要求浮点 CSV 逐字节一致。
+
+验收应有 84 个硬预算值、98 个逆向 LP 点（63 个可行、35 个不可行）、160 组评论回放。在 345 条数字测试上，主比较和等调用对照均为纠正 16、诱错 0；等调用对照应有 167 次直接换专家，且双方逐题实耗都为 5 计算单位、4 bits。
+
+## P1：编码、学习、基线与成本
+
+[协议与结论](research/p1-experiments.md) · [归档表](../results/p1/)
+
+```bash
+P1=runs/p1-repro
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
+python -m orchestrator.analysis.p1_encoding --out "$P1"
+python -m orchestrator.analysis.p1_learning --workers 3 --out "$P1"
+python -m orchestrator.benchmarks.p1_baselines --out "$P1"
+python -m orchestrator.benchmarks.p1_costs --out "$P1"
+make test-p1
+diff -qr results/p1 "$P1"
+```
+
+四个入口只读原始归档，不下载模型或启动 GPU 作业。学习实验默认三环境、每环境 10 个配对种子，含有调用日志之外的 oracle 机制对照；单种子开发试跑可用 `--cases high --seeds 1 --workers 1`，另用输出目录。归档的实测 GPU 生成时间与在线端到端时间是两个不同口径；复跑代码不重新测量。硬性验收是 960 个精确编码点、30 个配对种子、640 道正式 LLM 题、26,240 条归档费用路径和 108 条独立在线记录。同环境可逐字节比较，跨平台先核查合法性、精确值、配对正确性及误差，不把 DDQN 的跨平台浮点轨迹当作逐字节要求。`make test-p1` 使用随仓库分发的新增回归测试，不依赖原本被忽略的 `tests/`。
+
+## 第二轮复审：定长边界、目标分离与数字强基线
+
+[协议与结论](research/second-review-experiments.md) · [归档表](../results/review2/)
+
+```bash
+R2=runs/review2-repro
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
+python -m orchestrator.analysis.r2_fixed_encoding --out "$R2"
+python -m orchestrator.analysis.r2_learning --workers 4 --out "$R2"
+python -m orchestrator.benchmarks.r2_digits --out "$R2"
+python -m orchestrator.analysis.r2_learning --verify-only --out "$R2"
+make test-review2
+diff -qr results/review2 "$R2"
+```
+
+使用新目录；不需要网络和 GPU。本轮独立归档 13 个产物。验收：203 个固定编码中只有 5 个在主例可达 90%；计算、通信边界分别为 $130/33$ 和 $751/231$；三个环境各 10 个种子、两档日志、六种方法，回放 360 个所选策略，核验 1,440 个候选检查点和 240 份日志/梯度采样快照；数字任务 14 个方法，原分区加 30 次预定重划分。已纠正的最少符号表不放在第二份归档，由上一节的 `p1_encoding` 重建。复跑核验最长日志的普通 DDQN 和两项目标都替换的对照与同环境 P1 归档相符；不同平台的网络轨迹和浮点 CSV 不保证逐字节相同。
+
 ## 反馈、最优前沿和学习归因
 
 ```bash

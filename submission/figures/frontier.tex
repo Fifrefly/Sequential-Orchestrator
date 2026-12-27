@@ -1,0 +1,44 @@
+\begin{tikzpicture}[paper]
+  \node[heading,anchor=west] at (0,142) {(a) Accuracy by compute cap};
+  \node[heading,anchor=west] at (206,142) {(b) Accuracy by communication cap};
+  \node[tick,anchor=west] at (0,129) {Mean communication $\leq 4$};
+  \node[tick,anchor=west] at (206,129) {Mean compute $\leq 4$};
+  \foreach \offset/\start/\lstart/\axis in {0/2/4/compute,206/1/1/communication}{
+    \begin{scope}[xshift=\offset pt]
+      \foreach \v in {65,75,85,90,95}{
+        \draw[guide] (24,{3.6*(\v-65)})--(182,{3.6*(\v-65)});
+        \node[tick,anchor=east] at (19,{3.6*(\v-65)}) {\v\%};
+      }
+      \foreach \j in {0,...,3}{
+        \node[tick] at (25+52*\j,-10) {\the\numexpr\start+\j\relax};
+      }
+      \node at (103,-22) {Mean \axis\ cap};
+      \begin{scope}[x=52pt,y=3.6pt,shift={(25pt,0pt)},shift={(-\start,-65)}]
+        \ifnum\start=2
+          \def\locked{(2,72) (2.5,75.88538) (3,79.77076) (3.25,81.71345)
+            (3.5,83.65614) (3.75,85.59883) (4,86.35) (4.25,86.35)
+            (4.5,86.35) (5,86.35)}
+          \def\adaptive{(2,72) (2.5,76.71429) (3,81.42857) (3.25,83.78571)
+            (3.5,86.14286) (3.75,88.5) (4,90.85714) (4.25,93.21429)
+            (4.5,94) (5,94)}
+        \else
+          \def\locked{(1,68.33333) (2,76.53333) (2.5,80.63333) (3,83.9163)
+            (3.25,85.35352) (3.5,86.35) (3.75,86.35) (4,86.35)}
+          \def\adaptive{(1,68.33333) (2,77.95833) (2.5,82.77083) (3,87.58333)
+            (3.25,89.98958) (3.5,90.85714) (3.75,90.85714) (4,90.85714)}
+        \fi
+        \draw[PlotGray,dash pattern=on 2pt off 2pt,line width=.9pt] (\lstart,90)--(\start+3,90);
+        \draw[comparison] plot coordinates {\locked};
+        \draw[series] plot coordinates {\adaptive};
+        \draw[PlotRust,fill=white,line width=.9pt] plot[only marks,mark=square*,mark options={fill=white},mark size=1.9pt] coordinates {\locked};
+        \draw[white,fill=PlotBlue,line width=.45pt] plot[only marks,mark=*,mark size=2.1pt] coordinates {\adaptive};
+      \end{scope}
+    \end{scope}
+  }
+  \draw[series] (47,-40)--(63,-40); \plotdot{55}{-40}
+  \node[anchor=west] at (69,-40) {S3 adaptive};
+  \draw[comparison] (151,-40)--(167,-40); \plotsquare{159}{-40}
+  \node[anchor=west] at (173,-40) {S2 locked};
+  \draw[PlotGray,dash pattern=on 2pt off 2pt,line width=.9pt] (248,-40)--(264,-40);
+  \node[anchor=west] at (270,-40) {L at 90\%};
+\end{tikzpicture}

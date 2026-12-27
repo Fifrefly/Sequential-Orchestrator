@@ -1,0 +1,29 @@
+\begin{tikzpicture}[paper,y=.9pt]
+  \node[heading,anchor=west] at (0,102) {Setting};
+  \node[heading] at (166,102) {\contrastTitle};
+  \draw[series] (276,102)--(288,102); \plotdot{282}{102}
+  \node[heading,anchor=east,text=PlotBlue] at (334,102) {\primary};
+  \draw[PlotRust,line width=1pt] (344,102)--(356,102); \plotsquare{350}{102}
+  \node[heading,anchor=east,text=PlotRust] at (391,102) {\secondary};
+  \draw[guide] (0,91)--(392,91);
+  \fill[PlotWash] (0,30) rectangle (392,60);
+  \tikzset{effect axis/.style={x=\unitwidth pt,xshift=55pt,shift={({0-(\minimum)},0)}}}
+  \begin{scope}[effect axis]
+    \foreach \x in \ticks {
+      \draw[guide] (\x,0)--(\x,90);
+      \node[tick] at (\x,-10) {\x};
+    }
+    \draw[baseline] (0,0)--(0,90);
+  \end{scope}
+  \foreach \y/\env/\a/\lo/\hi/\b/\leftbound/\rightbound in \contrasts {
+    \begin{scope}[effect axis]
+      \whisker{PlotBlue}{\lo}{\hi}{\y+5}
+      \plotdot{\a}{\y+5}
+      \whisker{PlotRust}{\leftbound}{\rightbound}{\y-5}
+      \plotsquare{\b}{\y-5}
+    \end{scope}
+    \node[anchor=west] at (1,\y) {\env};
+    \node[anchor=east,text=PlotBlue,heading] at (334,\y) {+\plotvalue{\a}};
+    \node[anchor=east,text=PlotRust] at (391,\y) {+\plotvalue{\b}};
+  }
+\end{tikzpicture}

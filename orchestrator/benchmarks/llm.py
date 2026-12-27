@@ -167,10 +167,13 @@ class GPU:
             **attention,
         ).eval()
 
-    def generate(self, query, limit):
+    def generate(self, query, limit, *, system_prompt=None):
         t = self.torch
+        messages = [{"role": "user", "content": query}]
+        if system_prompt is not None:
+            messages.insert(0, {"role": "system", "content": system_prompt})
         text = self.tok.apply_chat_template(
-            [{"role": "user", "content": query}],
+            messages,
             tokenize=False,
             add_generation_prompt=True,
             enable_thinking=False,

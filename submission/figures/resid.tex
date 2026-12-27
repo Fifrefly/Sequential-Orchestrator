@@ -1,0 +1,33 @@
+\begin{tikzpicture}[paper]
+  \foreach \offset/\panel/\name/\colour/\wins in
+    {0/a/True conditional mean/PlotBlue/24,206/b/Replay-block mean/PlotRust/23}{
+    \begin{scope}[xshift=\offset pt]
+      \node[heading,anchor=west,text=\colour] at (0,115) {(\panel) \name};
+      \node[tick,anchor=west] at (0,102) {At $\alpha=0$: \wins\ of 24 seeds improved};
+      \begin{scope}[x=143pt,y=10.5pt,xshift=22pt]
+        \foreach \y in {0,2,4,6,8}{
+          \draw[guide] (-.04,\y)--(1.04,\y);
+          \node[tick,anchor=east] at (-.08,\y) {\y};
+        }
+        \foreach \x in {0,0.25,0.5,1} \node[tick] at (\x,-.8) {\x};
+        \ifnum\offset=0
+          \def\points{0/7.00197/5.88448/8.0989,0.25/5.28802/4.38524/6.18271,0.5/2.96725/2.07713/3.83207}
+          \draw[series] plot coordinates {(0,7.00197) (0.25,5.28802) (0.5,2.96725) (1,0)};
+        \else
+          \def\points{0/5.99936/4.69982/7.26043,0.25/4.43808/3.24431/5.64888,0.5/2.1533/1.20509/3.15823}
+          \draw[comparison] plot coordinates {(0,5.99936) (0.25,4.43808) (0.5,2.1533) (1,0)};
+        \fi
+        \foreach \x/\v/\lo/\hi in \points{
+          \draw[draw=\colour,line width=1pt] (\x,\lo)--(\x,\hi)
+            (\x,\lo) ++(-3pt,0)--++(6pt,0) (\x,\hi) ++(-3pt,0)--++(6pt,0);
+          \ifnum\offset=0 \plotdot{\x}{\v} \else \plotsquare{\x}{\v} \fi
+          \node[anchor=west,heading,text=\colour,fill=white,inner sep=1pt] at (\x+.06,\v+.58) {\plotvalue{\v}};
+        }
+        \ifnum\offset=0 \plotdot{1}{0} \else \plotsquare{1}{0} \fi
+        \node[tick,anchor=south] at (1,.82) {Raw};
+      \end{scope}
+    \end{scope}
+  }
+  \node[heading] at (195,132) {Mean regret reduction (pp)};
+  \node at (195,-25) {Residual multiplier $\alpha$};
+\end{tikzpicture}

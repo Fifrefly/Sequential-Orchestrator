@@ -1,0 +1,5 @@
+split,method,n,correct,accuracy,mean_c,mean_m,expert
+test,single-small,1177,896,0.7612574341546304,2,2,A
+test,domain-router,1177,947,0.8045879354290569,3,4,D -> A/B/C
+ood,single-small,1978,1480,0.7482305358948432,2,2,A
+ood,domain-router,1978,1634,0.8260869565217391,3,4,D -> A/B/C

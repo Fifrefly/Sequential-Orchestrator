@@ -1,0 +1,911 @@
+\clearpage
+\appendix
+\section{When can verification change the winner?}
+\label{app:two}
+This is a separate two-expert experiment. It asks about the \emph{number} of
+calls, not the identity of a third expert. Let $R_H$ denote the best accuracy
+at horizon $H$. Type and truth are independent fair bits. Both experts cost
+$(2,1)$ and have conditional accuracies $m\pm h$ in opposite order, with
+$m=.75$, $0\le h\le .20$. Their correctness indicators use independent uniforms
+except with probability $g\in[0,1]$, when they threshold the same uniform.
+A diagnosis is a noisy type bit with independent noise. It costs $(1,1)$
+or $(1,2)$ with reliability $.815$ or $.9275$.
+These modes are mutually exclusive. Unlike Section~\ref{sec:global}, diagnosis
+may come after an expert. A verifier costing $(1,2)$ can check only the latest
+expert answer. It passes correct answers with probability $\alpha$ and incorrect
+ones with $\beta=.30$, independently of other outputs given correctness.
+Each node is usable once. The hard limits are $(6,5,4)$.
+
+\lead{The original comparison.}
+At $(h,g,\alpha)=(.20,.30,.85)$ the reliable diagnosis followed by its chosen
+expert scores 92.10\% and spends $(3,3)$. A fixed order with stopping can tie
+by asking the unneeded expert on some paths; its means are $(4,3.5)$. At compute
+price $.01$ and communication price $t$, the two-call tree's advantage over L
+is $.031-2t$. Optimizing over all trees gives a crossing at $.0155$ and utility
+$.831$ versus $.840$ at $t=.02$. In the initial 198 horizon comparisons, four
+calls improved on two in 51 settings but never brought the first win over 90\%.
+
+\subsection{An existence threshold, not a guarantee for every team}
+For $\beta\le\alpha\le1$ there exists a choice of $(h,g)$ with
+$R_2\le .90<R_4$ if and only if
+\[
+ \alpha_*=\frac{761181}{854630}<\alpha\le\frac{29}{30}.
+\]
+This follow-up question was motivated by the initial negative result.
+For two calls the optimum is
+\[
+ R_2=\max\{m,\ m+.855h,\ m\alpha+(1-m)(1-\beta)\}.
+\]
+The options are one expert, reliable diagnosis followed by an expert, or
+flipping an expert answer on verifier rejection. Two expert answers tie on
+conflicts by symmetry. A diagnosis after a single answer cannot lower its
+conditional accuracy below one half. Since the first answer bit is uniform
+independently of type and correctness, it cannot guide a better second choice.
+Thus $R_2\le .90$ requires both $h\le b=10/57$ and $\alpha\le29/30$.
+
+\lead{Construction.}
+Choose $h=b,g=0$. Use the cheaper diagnosis, ask the indicated expert, verify,
+and on rejection switch to the other answer. The longest path costs exactly
+$(6,5)$. The experts have accuracies $s=m+.63b$ and $2m-s$ in this order,
+with joint success $j=m^2-b^2$. The resulting accuracy is
+\[
+ j+\alpha(s-j)+(1-\beta)(2m-s-j).
+\]
+Its slope in $\alpha$ is positive; setting it to $.90$ gives $\alpha_*$. Throughout
+the stated interval the shorter policy ties L and the longer one strictly wins.
+
+\subsection{Excluding every tree below the threshold}
+For a fixed history-dependent tree, success is affine in $g$ at fixed $\alpha$
+and affine in $\alpha$ at fixed $g$. The first parameter mixes two distributions;
+the second enters at most once along any path. It suffices to bound all trees
+at the four corners of $[0,1]\times[\beta,\alpha_*]$. This is a statement about
+each tree before maximizing, not an assertion that the optimal value is affine.
+
+Let $J$ be the probability that both experts are correct given a type. The
+probabilities of both correct, only the first correct, only the second correct
+and both wrong are
+\[
+ (J,\ a-J,\ 2m-a-J,\ 1-2m+J),\quad
+ a=m\pm h,\qquad J=(1-g)(m^2-h^2)+g(m-h).
+\]
+The prior is affine in $(h,J)$. For $(u,v)=(0,0),(0,b),(b,b)$, respectively, form
+three auxiliary priors using
+\[
+ h_i=(u+v)/2,\qquad J_i=(1-g)(m^2-uv)+g(m-h_i).
+\]
+All entries are nonnegative. For $t=h/b$ the weights $(1-t)^2,2t(1-t),t^2$
+recover the true prior: they average $h_i$ to $h$ and $uv$ to $h^2$. The
+accuracy of each fixed tree is linear in its prior, so the following twelve
+upper bounds cover the continuum.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Exact four-call maximization at auxiliary priors. Values are
+rounded here; acceptance against $9/10$ uses rational arithmetic.}\label{tab:corners}
+\begin{tabular*}{.90\linewidth}{@{\extracolsep{\fill}}crrrr@{}}
+\toprule
+$\alpha$ & $g$ & $(0,0)$ & $(0,b)$ & $(b,b)$\\
+\midrule
+$.30$ & 0 & .750000 & .825000 & .900000\\
+$.30$ & 1 & .750000 & .825000 & .900000\\
+$\alpha_*$ & 0 & .860748 & .871284 & .900000\\
+$\alpha_*$ & 1 & .842992 & .866180 & .900000\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The enumerator stores masses over the 16 combinations of truth, type and two
+potential answers. It takes the larger truth mass on stopping. For each legal
+call it multiplies masses by the two observation likelihoods, solves both
+children, adds their values and maximizes over actions. The recursion tracks
+which answer can be verified, not its hidden correctness.
+
+\subsection{Two ways to cross the boundary}
+At $h=.175,g=0,\alpha=.90$, exact optimization gives
+$R_2=R_3=.899625$ but $R_4=.902925$. The fourth opportunity really is needed
+there. At $\alpha=.85$ all three values are $.899625$ under the original law.
+
+Now keep $\alpha=.85$ and, only on wrong answers, set the pass probability to
+$\beta-\tau(B-r)$, where $B$ indicates the other expert's correctness and $r$
+is its type-conditional mean. Conditional independence at $g=0$ preserves
+the marginal false-pass rate. At $\tau=.7$, $R_4$ rises to $.900780671875$.
+The controller still cannot see an unpaid answer. Rejection is more informative
+about whether a rescue is possible. Marginal verifier rates alone cannot imply
+the threshold.
+
+\section{Proof of Proposition 2}
+\label{app:global}
+\lead{Two-answer lemma.}
+Condition on any available type signals before viewing answer bits. Suppose
+two experts have accuracies $a,b\ge1/2$. The difference between the probabilities
+of the two possible one-correct events is $a-b$; the difference between both
+correct and both wrong is $a+b-1\ge0$. Because the truth is uniform and
+correctness does not depend on its value, the bit orientation does not alter
+these comparisons. Thus on agreement accept the common bit and on conflict
+follow the stronger expert. The expected accuracy is $\max(a,b)$ even for
+correlated errors. A single answer bit in isolation reveals neither type nor
+which experts are correct.
+
+\lead{No D, or at most two calls.}
+On hard items, without D, the specialist type is uniform even conditional on
+A's match signal: flipping both the true specialty and the marker preserves
+the signal law. A plus either specialist therefore scores
+$.96/3+2(.75)/3=.82$. Asking only B and C cannot improve this: even if told
+the difficulty, their value is at most $.55/3+2(.75)/3$. Conditioning the next
+choice on the first answer bit cannot help. Two calls including D leave room
+for just one expert worth at most $\max\{.72,.55+.8p/3\}<.82$.
+
+\lead{D and an early commitment.}
+After D, a B--C pair provides no additional type signal. Its stronger member
+scores $.55+.8p/3$ overall. Pairing A with the indicated specialist instead
+earns $.32$ from easy items. On hard ones the specialist alone scores
+$.55+.40p$. A match report favors that specialist. After a mismatch the
+unnormalized gain from following A instead is
+\[
+ (.60-.55)(1-p)q+(.60-.95)p(1-q).
+\]
+The controller takes its positive part. To exclude committing to the opposite
+specialist, express the signal relative to the chosen candidate and let $r$
+be its prior probability of being the right one. For each of the four rules
+that follow A or the candidate on each signal, the gain over A is
+$.35r\,P(\text{use}\mid\text{right})-.05(1-r)P(\text{use}\mid\text{wrong})$.
+Both conditional probabilities are fixed in $r$. The maximum over these
+nondecreasing functions at $p$ is at least its value at $1-p$. With zero
+prices either order permits the same final information. This proves the S2 formula.
+
+\lead{D and a late commitment.}
+After A, optimal hard-item specialist identification has probability
+\[
+ \max\{pq,(1-p)(1-q)\}+\max\{p(1-q),(1-p)q\}=\max\{p,q\}.
+\]
+On every positive-probability hard branch the selected specialist has accuracy
+at least $.75$, above A's $.60$. Starting with B or C after D instead reveals
+only an uninformative bit before the last choice, so cannot improve on S2.
+This exhausts all routes. Finally $A_2^*\le.90$ implies $p\le.8$, forcing
+$q>.8$ for $A_3^*>.90$. The converse follows by substitution. The fallback
+term matters: at $p=.8,q=1$, S2 already wins.
+
+\subsection{How fragile is a winning route?}
+The proof assumes perfect detection of easy items. To relax this assumption,
+independently corrupt A's signal with probability $\epsilon$. An easy report
+becomes either hard report with equal probability, and either hard report
+becomes easy. Keep all answer bits fixed in distribution and re-optimize.
+This intervention changes the information for both choosing a specialist and
+deciding whether to trust A.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Optimal accuracy (\%) under difficulty errors at $(p,q)=(.65,.95)$.
+Both differences are in pp, computed before rounding.}\label{tab:noise}
+\begin{tabular*}{.94\linewidth}{@{\extracolsep{\fill}}rrrrrr@{}}
+\toprule
+$\epsilon$ & Two calls & S2 & S3 & S3 minus S2 & S3 minus L\\
+\midrule
+.00 & 82.000 & 86.350 & 94.000 & 7.650 & $+4.000$\\
+.05 & 80.817 & 85.291 & 92.217 & 6.926 & $+2.217$\\
+.10 & 79.633 & 84.232 & 90.433 & 6.202 & $+0.433$\\
+.20 & 77.267 & 82.113 & 86.867 & 4.753 & $-3.133$\\
+.30 & 74.900 & 79.995 & 83.300 & 3.305 & $-6.700$\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+At $\epsilon=.20$, the value of choosing late remains substantial, yet it no
+longer reverses the ranking against L. In a separate grid with specialist
+asymmetry and shared errors, 210 of 945 points require both the third call and
+reselection to beat 90\%. This count describes the chosen grid, not the
+probability of encountering such a team. Equation~\eqref{eq:global} is not
+used for asymmetric experts.
+
+\subsection{An executable policy and two ways to save compute}
+Let $T$ denote the main-case tree below. The reply labels refer to A. A match
+selects the specialist named by D; a mismatch selects its counterpart.
+
+\begin{figure}[htbp]
+\centering\small
+\input{figures/tree}
+\caption{Policy $T$ uses A's signal to stop or to select a specialist. On
+hard items it returns the selected expert's answer. Costs are identical under
+the abstract protocol and the two-bit decision code.}\label{fig:tree}
+\end{figure}
+
+In the abstract ledger, mixing $T$ with A alone gives the S3 values in
+Table~\ref{tab:means} at two interior caps. Weights $277/350$ and $6/7$ on $T$
+give 89.41\% and 90.86\%, respectively. In the first case mean communication
+is only 3.3190, below the cap 3.4233. Neither construction would be legal with
+a per-question compute limit of four.
+
+\section{Exact certificates for a 90\% target}
+\label{app:cert}
+We optimize over S3 at $(p,q)=(.65,.95)$ with hard limits $(5,4,3)$.
+For any fixed protocol and nonnegative prices $u,v$ let $w_s$ be the
+unnormalized mass of each potential-output state at a history. Let $w^{jx}$
+retain the states that send symbol $x$ when $j$ is called. The pricing recursion is
+\[
+ B(h,w)=\max\left\{\max_y\sum_{s:Y_s=y} w_s,\,
+ \max_{j\in\mathcal F(h)}
+ \left[\sum_x B(hjx,w^{jx})-(u k_j+v d_j)\sum_s w_s\right]\right\}.
+\]
+The first term includes guessing at the root. The second charges only mass
+that reaches this history. Disjoint children and finite depth give an induction
+proof that the root equals $\max_i(a_i-u c_i-v m_i)$. Thus every mixture
+satisfies the same supporting inequality as the deterministic trees.
+
+\lead{Abstract communication.}
+For the raw six-symbol reply charged two units, rational evaluation gives
+\[
+ a-\frac{33}{350}c\le\frac{93}{175},\qquad
+ a-\frac{77}{800}m\le\frac{1409}{2400}.
+\]
+Substituting $a\ge9/10$ yields $c\ge43/11$ and $m\ge751/231$.
+
+\lead{Physical fixed-length replies.}
+Enumerate partitions of six raw messages by assigning symbol 0 to the first,
+then reusing any previous symbol or introducing the next. This lists each
+partition once. There are 203; each is priced at its own shortest fixed width.
+With one mapping fixed across all items, 198 partitions have peak accuracy
+below $9/10$. For the remaining five, $\mathtt{012203}$, $\mathtt{012223}$,
+$\mathtt{012231}$, $\mathtt{012232}$ and $\mathtt{012233}$, exact pricing gives
+\[
+ a-\frac{33}{325}c\le\frac12,\qquad
+ a-\frac{77}{800}m\le\frac{1409}{2400}.
+\]
+Hence $c\ge130/33$ and $m\ge751/231$. The five-code restriction matters:
+$\mathtt{010101}$ gives compute support $168/325>1/2$, but peak $217/300$.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Matching feasible mixtures at accuracy $9/10$. Each row
+minimizes one mean while keeping the other at most four. Fixed-bit rows use
+$\mathtt{012233}$. The two minima need not occur at the same point.}\label{tab:witness}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}
+\toprule
+Ledger & Minimize & Weight on $T$ & Otherwise & Mean $K$ & Mean $W$\\
+\midrule
+Abstract & Compute & $9/11$ & A only & $43/11$ & $37/11$\\
+Fixed bits & Compute & $10/11$ & Guess & $130/33$ & $10/3$\\
+Either & Communication & $65/77$ & B only & $131/33$ & $751/231$\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The triples $(a,c,m)$ are $(47/50,13/3,11/3)$ for $T$, $(18/25,2,2)$ for
+uncompressed A, $(41/60,2,1)$ for B, and $(1/2,0,0)$ for guessing. Mixing
+these triples verifies feasibility directly. The argument does not cover
+switching codes across items, interaction, or variable-length transmission.
+
+\subsection{Certificate for Proposition 4}
+\label{app:codes}
+Here the common hard caps are $(5,5,3)$ rather than $(5,4,3)$.
+For each fixed partition $e$, first solve for peak accuracy using the
+recursion above. The partitions meeting $\tau=.90$ are
+\[
+\begin{array}{rrrrrrr}
+012203&012223&012231&012232&012233&012234&012304\\
+012324&012334&012341&012342&012343&012344&012345 .
+\end{array}
+\]
+For a nonnegative cost vector $(u,v)$ and multiplier $\eta\ge0$, compute
+$D_e(\eta)=\max_i(\eta a_i-u c_i-v m_i)$ with the terminal mass multiplied
+by $\eta$. Every feasible mixture has $uc+vm\ge\eta\tau-D_e(\eta)$.
+Start with trees below and above $\tau$; set $\eta$ to the slope of their
+cost difference against accuracy. If a new maximizing tree improves the
+support, replace the endpoint on its side of $\tau$. Otherwise interpolate
+the two ties to accuracy $\tau$. This attains the bound. The finite set of
+trees and exact rational comparisons allow the search to stop at equality.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Minimum of the certified costs across the 14 feasible
+partitions. Each row is a separate support check.}\label{tab:pricesupport}
+\begin{tabular*}{.94\linewidth}{@{\extracolsep{\fill}}llrl@{}}
+\toprule
+$u$ & $v$ & Minimum $uc+vm$ & Attaining codes\\
+\midrule
+1 & 0 & $43/11$ & Lossless\\
+1 & $1/34$ & $755/187$ & Lossless and decision\\
+1 & $7/19$ & $1080/209$ & Decision\\
+0 & 1 & $751/231$ & Decision\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+For any rival cost pair, its difference from the proposed row in
+Table~\ref{tab:switch} is affine in $\lambda$. Nonnegativity at both ends
+of a finite interval suffices throughout; the last check bounds the slope
+on the unbounded interval. For attainability, use the weights of
+Table~\ref{tab:witness}. Under lossless fixed widths, $T$ now costs $14/3$
+bits and A alone costs three. At $m\le4$, lossless pricing gives
+$a-.07m\le46/75$; weights $9/11$ on $T$ and $2/11$ on B attain $67/75$.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Independent minima over all fixed-width partitions under
+the same five-bit hard limit. No mean cap is imposed on the other resource.
+At 94\% no positive bit price favors the lossless code.}\label{tab:multi}
+\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Accuracy target & 86.35\% & 90\% & 92\% & 94\%\\
+\midrule
+Minimum mean compute & $4649/1320$ & $43/11$ & $136/33$ & $13/3$\\
+Minimum mean bits & $3317/1155$ & $751/231$ & $799/231$ & $11/3$\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\lead{Prefix codes.}
+Reserve the longest possible next word at the current history before
+issuing a call, then charge the realized length. The four-symbol decision
+mapping has 13 complete binary prefix length assignments: $(2,2,2,2)$ and
+the 12 permutations of $(1,2,3,3)$. With $c\le4$ the best uses $(3,3,1,2)$,
+giving $14669/4620$ bits, versus $2467/660$ for the specified lossless
+Huffman code and $86/21$ for fixed-width lossless. We optimize trees within
+each code, not over arbitrary variable-length mappings.
+
+\section{Matched learning and sensitivity checks}
+\label{app:learning}
+\lead{State and actions.}
+The three cases are High $(.65,.95)$, Low $(.90,.65)$ and Boundary $(.65,.80)$.
+Names refer to the value of reselection, not task difficulty. The input has
+three ordered slots, each with a four-way node indicator and a six-way message
+indicator, plus remaining compute, communication and calls divided by $5,4,3$.
+Empty slots are zero. The six outputs represent D, A, B, C and predictions
+0 and 1. Invalid actions are masked in both evaluation and bootstrapping.
+
+\lead{Targets.}
+Write $b(h')=\arg\max_{a'\text{ legal}}Q_\theta(h',a')$, and let $\bar\theta$
+denote frozen weights. At zero prices with discount one, the DDQN update
+minimizes half the squared error against the following detached targets:
+\begin{equation}
+\begin{array}{lcc}
+ &\text{Sampled}&\text{True conditional mean}\\[2pt]
+ \text{Predict }y &\mathbf1\{Y=y\}&P(Y=y\mid h)\\
+ \text{Call }j &Q_{\bar\theta}(h',b(h'))&
+ \displaystyle\sum_{h'}P(h'\mid h,j)Q_{\bar\theta}(h',b(h')) .
+\end{array}
+\label{eq:targets}
+\end{equation}
+The expectation for a call still depends on both networks. It does not
+supply $Q^*$. The network uses one ReLU layer and Adam with learning rate
+$.003$. The tabular control uses the same online-selection and frozen-evaluation
+rule with a step of $.2$ toward the batch mean for each sampled pair.
+These finite-log comparisons do not invoke an asymptotic convergence guarantee
+for Q-learning \citep{watkins1992}.
+
+\lead{Empirical estimators.}
+Let $N_h(y,r)$ count terminal events predicting $y$ with reward $r$ at $h$.
+For the empirical terminal arm, the predicted success probability for label 1 is
+\[
+ \widehat P(Y=1\mid h)=
+ \frac{N_h(1,1)+N_h(0,0)}{\sum_{y,r}N_h(y,r)} .
+\]
+Use its complement for label 0. For empirical calls use successor frequencies
+conditional on $(h,j)$. Counts include all batches through the current one,
+not just the replay window. A replayed target always has positive denominator.
+The separate empirical planner disables unseen calls. With no terminal data
+at a history it treats the latest expert bit as a certain label, reverting to the
+root estimate if no bit exists. That optimistic fallback is not used by DDQN.
+
+\lead{Scheduling.}
+The log interleaves 64 simultaneous episodes. When an episode ends we
+draw a new question with replacement from the same training pool. Thus a
+method cannot change what it sees by changing its greedy policy.
+The short checkpoints are multiples of 12,288 logged transitions through 49,152.
+Training continues; long candidates are multiples of 86,016 through 344,064.
+We do not reset between stages. Across the six target conditions, three cases
+and ten seeds, this gives 1,440 candidate policies and 360 selected policies.
+The matched streams use seed offsets 1,000 for the pool, 2,500 for behavior,
+4,500 for replay and 73 for initialization; validation uses seed 401.
+
+\subsection{Is the terminal result a checkpoint-selection effect?}
+Validation can select a different number of updates for each intervention.
+We therefore evaluate the final long checkpoint for every seed, regardless of
+validation score. This is a post hoc replay of saved policies, not another
+training run. The difference remains positive in all three cases.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Fixed final checkpoint at 344,064 transitions. Accuracy (\%)
+and paired terminal-minus-successor differences (pp) for single true-expectation
+replacements. Compare Figure~\ref{fig:intervention}.}\label{tab:last}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrl@{}}
+\toprule
+Case & DDQN & Successor & Terminal & Difference [95\% interval]\\
+\midrule
+High & 82.08 & 82.88 & 94.00 & $+11.12\ [9.41,12.80]$\\
+Low & 89.85 & 87.08 & 92.67 & $+5.59\ [2.77,8.75]$\\
+Boundary & 82.30 & 83.10 & 89.70 & $+6.60\ [4.86,7.96]$\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+For the validation-selected High runs the terminal and successor changes relative
+to DDQN are $+10.38$ pp $[8.49,12.08]$ and $+0.65$ pp $[-1.44,2.97]$.
+Empirical terminal replacement gives $+9.98$ pp $[8.09,11.74]$.
+The corresponding resource use shows why the accuracy estimates cannot simply
+be moved onto a mean-matched frontier.
+
+\begin{table}[htbp]
+\centering\small
+\caption{High, validation-selected long policies. Values average the
+individual policies' population expectations over ten seeds.}\label{tab:learncost}
+\begin{tabular*}{.94\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Policy & Accuracy & Mean $K$ & Mean $W$\\
+\midrule
+DDQN & 83.62\% & 4.333 & 3.417\\
+True successor & 84.27\% & 4.321 & 3.461\\
+True terminal & 94.00\% & 4.650 & 3.825\\
+Empirical terminal & 93.60\% & 4.717 & 3.858\\
+Both true & 94.00\% & 4.600 & 3.800\\
+Empirical planner & 94.00\% & 4.700 & 3.850\\
+Minimum-cost optimal tree $T$ & 94.00\% & 4.333 & 3.667\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\lead{Uncertainty and provenance.}
+For a contrast, take the ten within-seed differences in one case, resample ten
+indices with replacement 2,000 times using seed 252, and report the 2.5th and
+97.5th percentiles of the means. Intervals are descriptive, without adjustment
+for multiple comparisons. They quantify training variation, not a test against
+the fixed 90\% comparator. Three cases are not 30 independent tasks.
+
+The older Windows archive reports 84.38\% for High DDQN and a 6.04 pp tabular
+advantage $[3.04,8.73]$. The reason for the cross-platform difference is unresolved.
+All matched results in this report use the macOS runs with the same controls,
+not averages across the two archives.
+
+\subsection{Fixed logs, repeated draws and paired uncertainty}
+\label{app:fixed}
+For each environment and seed 3--26 we generate the full behavior stream
+before training. Seeds 0--2 served as pilots. Within a log size the first
+768 updates are the prefix of the 5,376 updates. All neural arms share
+initialization and a sequence of 128-index minibatches sampled with
+replacement from the entire fixed log. Empirical targets use its counts
+from the start. We evaluate five DDQN variants (raw, empirical terminal,
+true terminal, true successor and both true) and an empirical planner.
+The planner has no gradient steps and is repeated at both endpoints for
+alignment. The $3\times24\times2\times2\times6=1{,}728$ endpoint rows are
+not independent replications.
+
+\lead{Factorial contrast.}
+For each seed let $g_{\ell t}$ be the accuracy of an intervention minus
+that of DDQN, in points, for log size $\ell$ and update count $t$ indexed
+from short (0) to long (1). Regret is the optimal accuracy minus achieved
+accuracy, so the same $g$ measures regret reduction. We report
+\[
+ D_{\rm updates}=\tfrac12\sum_{\ell}(g_{\ell1}-g_{\ell0}),\qquad
+ D_{\rm log}=\tfrac12\sum_t(g_{1t}-g_{0t}).
+\]
+The interaction is $(g_{11}-g_{10})-(g_{01}-g_{00})$. We bootstrap matched
+seed indices 20,000 times, reporting percentile intervals without adjustment
+for the secondary contrasts.
+
+\lead{Residual control.}
+In each block (updates 1--768 or 769--5,376) group replayed terminal
+events by ordered history and prediction. Count repeated draws separately.
+Within a nonempty group let $\bar r$ denote the sample mean. Equation~\ref{eq:residual}
+with $\mu=\bar r$ gives $\sum_i(r_{\alpha,i}-\bar r)=0$ and
+$\sum_i(r_{\alpha,i}-\bar r)^2=\alpha^2\sum_i(r_i-\bar r)^2$.
+This holds in each block, not necessarily at an intermediate optimizer step.
+A single draw has zero within-group variation at every dose.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Late regret reduction relative to raw rewards, in points.
+The same 24 seed indices are resampled jointly across the three equally
+weighted environments. Intervals use 20,000 draws.}\label{tab:residual}
+\begin{tabular*}{.94\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+$\alpha$ & True conditional mean & Replay-block mean\\
+\midrule
+0 & $7.00\ [5.88,8.10]$ & $6.00\ [4.70,7.26]$\\
+.25 & $5.29\ [4.39,6.18]$ & $4.44\ [3.24,5.65]$\\
+.50 & $2.97\ [2.08,3.83]$ & $2.15\ [1.21,3.16]$\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+We reuse the long fixed logs. The raw arm is shared across centerings,
+giving $3\times24\times2\times7=1{,}008$ distinct endpoints. The 288 raw
+and zero-residual true-mean endpoints match the corresponding fixed-log
+policies and metrics; they are checks, not fresh evidence.
+
+\subsection{Five-expert training and eight-expert planning}
+The hidden label is a fair bit independent of regime. Conditional on
+regime the experts independently return the label or its complement.
+The table specifies the probability of returning the label. Reply widths
+include protocol overhead. Each expert is callable once, with no separate
+diagnosis action and a four-call hard limit.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Five-expert source model. The column labels give costs in
+bits. The first three specialists have distinct preferred regimes.}
+\begin{tabular*}{.94\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Regime & Probability & 1 bit & 1 bit & 1 bit & 2 bits & 3 bits\\
+\midrule
+1 & .4 & .94 & .55 & .52 & .85 & .67\\
+2 & .3 & .54 & .93 & .56 & .72 & .84\\
+3 & .3 & .56 & .53 & .94 & .64 & .89\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Each log contains 65,536 transitions split equally across source budgets.
+The DDQN input records four ordered expert slots with signed responses
+and the initial and remaining bit budgets divided by eight. The two
+variants share 5,376 minibatches of size 128 and synchronize every 50
+steps. Empirical terminal replacement uses the sample correctness rate
+for each state and prediction separately. The planner pools ordered
+histories across budgets, assigns .5 to unobserved terminal predictions
+and excludes unseen calls. Coverage is a property of the behavior log,
+not the learned policy.
+
+\lead{Changes to expert accuracy.}
+At eight bits, add $\delta$ to column four and subtract it from column
+five in every regime. Neither source training nor policy selection uses
+these perturbations. Each regret uses its own target optimum.
+\begin{table}[htbp]
+\centering\small
+\caption{Excess regret of empirical terminal DDQN over ordinary
+DDQN (pp). Positive entries favor ordinary DDQN; all columns reuse
+the same frozen source policies.}\label{tab:shifts}
+\begin{tabular*}{.94\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+$\delta$ (pp) & $-10$ & $-5$ & 0 & $+5$ & $+10$\\
+\midrule
+Uniform & 0.71 & 0.68 & 0.63 & 0.58 & 0.51\\
+Early-stop bias & 0.16 & 0.76 & 1.38 & 2.04 & 2.73\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\lead{Exact controls.}
+Enumerating $3\cdot2\cdot2^5=192$ worlds verifies each five-expert tree.
+We compare with the best legal subset chosen before any replies and
+decoded by a Bayes classifier. For the eight-expert check, append three
+two-bit experts, each .86 accurate on its own regime and .62 elsewhere.
+Enumerate all 1,536 worlds. Replacing the additions by fair guesses restores
+the five-expert optimum. The subset comparison here is not the S2
+comparison of Section~\ref{sec:global}: it fixes a set, without early stopping.
+
+\section{What the real-input comparisons hold fixed}
+\label{app:data}
+\subsection{Digits: avoiding a hidden change in the decision rule}
+We hash each $8\times8$ image to assign it to one of the four partitions.
+Pixel values are divided by 16. Each RBF specialist fits the digit classes in
+its half with penalty 5 and $\gamma=1/16$, returning parity only. Development
+compared full, $4\times4$ and $2\times2$ centroid heads and took the least
+pooling that produced the desired usable signal. In the original protocol
+we froze models and rules before scoring the test images.
+
+For each cell (D, A message, specialist identity, specialist answer), use A
+unless the two disagree, the arbitration partition contains at least five
+such examples, and the specialist wins a strict majority. On a separate routing
+partition, sum the correctness differences from stopping for each possible
+follow-up. With optional stopping, S2 maximizes the sum of positive parts over
+A messages for each D. S3 chooses within each message. Both stop at nonpositive
+gain; forced continuation removes the clipping and the stop option.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Post hoc stability on the same 1,797 images. For each of 30
+permutations we preserve partition sizes and refit. The last column counts wins,
+ties and losses across splits, not independent replications.}\label{tab:splits}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrl@{}}
+\toprule
+Method & Original & Split mean & Paired comparisons\\
+\midrule
+S2, fixed prefix & 91.59\% & 92.89\% & Reference\\
+S3, fixed prefix & 96.23\% & 94.98\% & $25/5/0$ vs.\ S2\\
+Hint only, no D & 96.52\% & 96.68\% & $28/2/0$ vs.\ S3\\
+S3, free prefix, three bits & 96.52\% & 96.39\% & \\
+Full-resolution A & 94.49\% & 94.68\% & \\
+All-digit SVM, parity & 98.84\% & 98.09\% & \\
+All-digit SVM, ten classes & 98.84\% & 99.09\% & \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The hint-only rule still uses feedback. It saves payload, not necessarily work:
+on the original split it averages 137.43 kernel evaluations versus 125.31 for
+S3. The two all-digit SVMs require 181 and 379. These counts omit centroid
+operations, input distribution and system overhead.
+
+\subsection{Reviews: a domain hint before the first answer}
+We remove labels from the feature text, deduplicate identical bags of words
+globally and stratify by domain and sentiment. The in-domain partitions contain
+2,935 model-training, 1,176 routing, 588 validation and 1,177 test items.
+D and the experts use multinomial naive Bayes on 1,024 and 8,192 selected
+features, respectively. L uses logistic regression on full-vocabulary TF--IDF.
+Compute units count blocks of 4,096 features rounded up: 1, 2 and 60.
+D sends two bits. Each structured expert sends a prediction and a confidence
+flag at $.8$. We fit empirical trees at $(\lambda_c,\lambda_m)\in\{0,.01\}^2$
+and choose by validation accuracy, then lower compute and communication.
+
+\subsection{Independent language replies}
+After deduplicating normalized questions, ARC-Challenge and GSM8K each supply
+160 routing and 32 development items from the training split, plus 256 official
+test items. ARC-Easy uses the ARC-Challenge rules unchanged on 128 test items.
+These are samples, not full-benchmark results. A requested JSON reply includes
+an answer, confidence and short reason. The main router does not see the reason.
+An unparseable final answer is wrong. On GSM8K, C yields only 138 parseable
+answers out of 256; 111 generations reach the token limit. These constraints
+also shape the candidate ceiling.
+
+Compute costs for D, A, B, C and L are $1,5,8,4,15$. D tests whether question
+word count exceeds the training median. It reserves one byte; each model
+reserves 48. The structured payload contains the answer and a flag for a valid
+answer with confidence at least $.8$. We charge compact serialized bytes,
+not the entire model output. Training partitions items by D and by validity,
+high confidence and agreements with earlier replies. The terminal vote uses
+the answer values themselves. It returns no answer when all are invalid.
+
+\begin{table}[htbp]
+\centering\small
+\caption{The formal byte caps never exclude a path that otherwise fits.
+The maximum reservation follows from enumerating paths at the stated compute
+and call limits before checking communication.}\label{tab:llmcaps}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrc@{}}
+\toprule
+Budget & $C$ & $H$ & Byte cap & Largest reservation & L feasible\\
+\midrule
+Tight & 10 & 3 & 128 & 97 & No\\
+Held out & 13 & 3 & 128 & 97 & No\\
+Main & 15 & 3 & 192 & 97 & Yes\\
+Wide & 19 & 4 & 256 & 145 & Yes\\
+Short & 15 & 2 & 192 & 96 & Yes\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+For each policy class we solve empirical subproblems on training items and
+select among prices $(0,0),(.002,0),(0,.0005)$ on development items. For
+the retrospective ceilings alone we instead maximize the test correct count
+within each observable group, keeping the original vote ranking and length
+threshold. A selector with test labels per \emph{item} would be a different,
+less restricted oracle. Across five budgets, two payload formats and 640 items,
+the frozen S2 and S3 policies coincide on 6,400 paired records, not 6,400
+distinct items.
+
+\subsection{Fixed-prefix feature analysis}
+For Figure~\ref{fig:feedback}, use D then a fixed first expert and one of the
+other two. A common ridge-based comparison arbitrates the two answers.
+Four-fold out-of-fold outcomes provide the relative correctness target. The
+chooser sees D, then cumulatively the first answer features, confidence, and
+for language tasks only, explanation-derived features. We compare shrunken
+cell means, ridge regression and depth-three trees at seven thresholds on
+validation data. The richer message remains available for arbitration in all
+arms. Thus this changes the information for selection, not message size by
+design, though choosing another expert can change actual costs.
+
+\subsection{Development checks and stopping criteria}
+\label{app:development}
+\lead{MMLU-Pro.}
+We used 56 validation questions and two batches of 56 and 168 questions
+reserved for development from the official test split. The latter are
+not formal test scores. Each of the 14 subjects contributes 20 items
+across batches. For the pooled analysis we use four outer folds by
+normalized question group and fit the router on out-of-fold adjudicated
+outcomes. For the separate 168-item check we fit only on the earlier 112.
+The historical rule compares net wins on valid conflicts by role and
+subject. The paired logistic classifier uses signed features including
+calibrated confidence; inner training excludes the items being calibrated.
+S2 observes subject and S3 also observes first-reply validity and the
+confidence bin at .8. Neither observes an uncalled answer.
+
+In the payload replay, budgets are 2, 3 and 367 bytes. The option byte
+reserves zero for invalid answers. The second byte carries quantized
+confidence or a training-selected flag: an alternative option, hedging,
+a non-strict parse or a long explanation. The other formats are the
+option alone, the complete structured message and the padded confidence
+control. A one-byte reply must fit before continuing. The separate online
+paths use a 32-byte application message, not this compact code.
+
+\lead{Numeric MATH.}
+From the 5,000 official test items we identified 3,786 with a supported
+integer, decimal or simple fraction. All selected items served development.
+A seven-item format pilot prompted support for numeric JSON answers in
+addition to strings. We regenerated affected handoffs rather than
+retroactively scoring unsent messages. The 21-item pilot and the next 84
+items exclude previously used IDs and normalized stems. The latter batch
+has four items in each of seven categories by three levels (3--5).
+A writes its explanation before its answer. On one L40 we use BF16 and
+192 new tokens for each generation. Two additional samples from A use
+temperature .7 and top-$p$ .95. Otherwise decoding is greedy.
+
+We reuse only byte-identical recipient prompts within an item and role:
+1,176 requested positions require 1,150 distinct generations. The masking
+control replaces recognizable numeric literals in the explanation, never
+the separate answer. It may also destroy useful intermediate quantities.
+A local selector chooses the only valid answer, resolves agreement
+directly, and on disagreement takes the second answer only when its
+explanation's last recognized number supports it and the first lacks that
+support. It does not make a third call.
+
+\lead{Intervals and selection.}
+For Table~\ref{tab:math}, compute 97.5\% Wilson intervals for the paired
+correction and induction rates separately. Subtract opposite endpoints
+to obtain a conservative nominal 95\% interval for their difference.
+For zero successes out of ten, the one-sided binomial bound is
+$1-.05^{1/10}$. These descriptive intervals do not account for prior
+development choices or source clustering.
+
+\subsection{What qualified for a larger evaluation?}
+\label{app:gate}
+\lead{Full handoff.}
+We specified C as the primary recipient, A and the independent A+C selector
+as the primary references. In the 84-item batch these comparisons have six
+and seven discordant outcomes. To estimate the scale of a possible independent
+study, let $d_U$ be the upper 95\% Wilson limit on each discordance rate.
+For a three-point advantage and 80\% power the planning approximation is
+\[
+ n_{\rm eff}=\left\lceil
+ (z_{1-.025/2}+z_{.80})^2 d_U/.03^2
+ \right\rceil .
+\]
+The two effective sizes are 1,555 and 1,713. With unequal cell capacities,
+retain equal weight on all 21 cells, so that effective size is
+$21^2/\sum_{s=1}^{21}1/n_s$. Filling the smallest available cells first
+requires 1,861 items for the larger target. This is a feasibility estimate,
+not a sample that was evaluated. The observed advantage over A did not
+extend to either matched-call comparison, so we did not allocate that study.
+
+\begin{table}[htbp]
+\centering\small
+\caption{From pilot to development check. Each entry counts correct
+answers. Bracketed numbers count recoveries among items on which all three
+independent replies were valid and wrong. The two batches are disjoint.}
+\label{tab:novel}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Batch & A & ABC union & C, answer only & C, full & C, masked\\
+\midrule
+21 items & 10 & 11 & 5 & 11 [0/2] & 10 [0/2]\\
+84 items & 32 & 40 & 20 & 34 [0/10] & 26 [1/10]\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Counting invalid answers as misses instead, the full and masked arms
+recover 1/44 and 3/44 on the larger batch. The union uses test labels for
+diagnosis only. The independent selector sees just A and C, and reaches
+37 without inspecting B or the label. The three-model plurality vote,
+breaking ties in A, C, B order, reaches 33.
+
+\lead{Native routing.}
+On the same 84 stems, we generated a separate set of solutions with
+Qwen2.5-Math-1.5B-Instruct as M. Within each cell two items were assigned
+to fitting and two to checking before generation. Feedback is high if A
+is valid with stated confidence at least 70/100. Otherwise it is low or
+unknown. A valid disagreement triggers a role-neutral judging call to A;
+the two answers are presented in a balanced order. An invalid judgment
+retains A. There were 336 solver and eight judge calls, all eight involving B.
+
+We required all five criteria on the check half: at least 95\% validity
+for A, C and M; opposite C/M advantages within one level with at least
+three items in each feedback group; at least two correct adoptions on
+valid disagreements; at least two S2--S3 switches; and at least two net
+gains over S2 while strictly beating fixed C and A. None passed. We did
+not refit on these items or treat them as independent of the handoff study.
+
+\section{Reproduction and evidence guide}
+\label{app:repro}
+Paths below are relative to the project root. The simulator uses a finite
+population, so exact evaluation means summation over that distribution, not
+evaluation on an unusually large Monte Carlo test set. The real-task estimates
+instead use paired item outcomes. The original benchmark comparisons
+report pointwise 95\% bootstrap intervals conditional on frozen models,
+splits and rules. Table~\ref{tab:math} uses the Wilson construction in
+Appendix~\ref{app:development}. These intervals exclude uncertainty from
+retraining, exploring many controls and selecting what to report.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Where to trace each result. Paths are relative to
+\texttt{results/}; a directory denotes a family of linked tables.}\label{tab:index}
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+Claim & Primary numerical records\\
+\midrule
+Two-expert horizon & \path{routing/tables/horizons.csv}, \path{selection/dependence.csv}\\
+Global threshold & \path{selection/selection.csv}, \path{selection/noisy-difficulty.csv}\\
+Mean frontier & \path{analysis/frontier.csv}, \path{analysis/mixtures.csv}, \path{analysis/equal-calls.csv}\\
+Inverse targets & \path{p0/mean-certificates.json}, \path{review2/fixed-encoding-certificates.json}\\
+Payload width & \path{p0/hard-caps.csv}, \path{p1/encoding-sufficiency.csv}\\
+Training & \path{p1/learning-seeds.csv}, \path{review2/reward-seeds.csv}, \path{review2/reward-paired.csv}\\
+Parity & \path{p0/digits-mechanism.csv}, \path{review2/digits-review-splits.csv}\\
+Reviews and features & \path{p0/reviews-paired.csv}, \path{analysis/feedback.csv}\\
+Independent answers & \path{benchmarks/llm-formal-bf16/evaluation/}, \path{p1/llm-baselines.csv}\\
+Arbitration and order & \path{benchmarks/terminal/routing-terminal.csv}, \path{benchmarks/gsm-a40/gsm-paired.csv}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\lead{Quick checks.}
+Use the project Python environment. The first command checks the original
+analyses, not every extension. The next two check the verifier certificate and
+the saved target-intervention policies. For the sample ceilings in
+Table~\ref{tab:llm}, see \path{docs/research/offline-checks.md}.
+Rebuilding the report requires LuaLaTeX, BibTeX and the TikZ sources in \path{submission/figures/}.
+{\small
+\begin{verbatim}
+make check
+python -m orchestrator.selection.certificate
+python -m orchestrator.analysis.r2_learning --verify-only --out results/review2
+make report
+\end{verbatim}
+}
+\lead{Replaying Table~\ref{tab:last}.}
+In \path{results/review2/reward-checkpoints.csv}, retain
+$\texttt{checkpoint}=\texttt{logged}=344064$. Read each policy as one integer
+action per history. Import \texttt{environment} from
+\path{orchestrator.analysis.attribution}.
+Evaluate \path{environment(case).losses(policy)} and take the accuracy field
+of its first return value. Align by case and seed before differencing. The
+full regeneration commands, software versions, and boundary between archived
+replay and new GPU inference are in \path{docs/reproducibility.md}.
+
+\lead{AI assistance.}
+AI tools assisted with experiment design, implementation, verification, analysis,
+and drafting and typesetting this report. This is separate from the evaluated
+language models, whose scored answers come from the recorded inference runs.
+
+\subsection{Evidence for the encoding, learning and language extensions}
+The original results index in Appendix~\ref{app:repro} and the later experimental
+records use different roots. The paths below are local run directories
+under \path{runs/}, each beginning with \texttt{two-week-}. They are
+not included in the original \texttt{make check} target. The report
+states the numerical comparisons and their assumptions independently
+of access to those directories.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Local evidence map. Prepend \texttt{runs/two-week-}
+to each directory suffix. For the last two entries use the
+\texttt{verified/} subdirectory of the indicated job.}\label{tab:newindex}
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+Result & Directory suffix and primary records\\
+\midrule
+Fixed code frontiers & \path{b1-fixed-5bit-02/}: \path{fixed-frontier.csv},
+\path{fixed-certificates.json}\\
+Price switches & \path{b1-selection-criteria-02/}: \path{selection-criteria.json}\\
+Variable lengths & \path{b1-variable-payload-02/}: \path{variable-payload-certificates.json}\\
+Log versus updates & \path{c1-fixed-main-24/}: \path{seeds.csv}, \path{factorial.csv}\\
+Reward residuals & \path{c2-replication/}: \path{paired.csv}, \path{block-moments.csv},
+\path{c1-check.csv}\\
+Five-expert transfer & \path{c3-five-expert-main-24/}: \path{paired-transfer.csv},
+\path{config.json}\\
+Reliability shift & \path{c3-reliability-doses/}: \path{metrics.csv}, \path{summary.csv}\\
+Eight-expert optima & \path{c3-eight-oracle/}: \path{exact.csv}\\
+MMLU-Pro & \path{a-round2-dev/}: \path{judge-280-abcl/},
+\path{judge-wave2-held/}, \path{byte-ledger-280-abcl/}\\
+Online paths & \path{a4-online-dev/gpu-1171543/}: \path{timings.jsonl}\\
+MATH pilot & \path{a3-numeric-wave/gpu-1173897/} and
+\path{a3-numeric-masking/gpu-1174118/}: \path{paired.jsonl}\\
+MATH handoffs & \path{a3-replication-dev/gpu-1174378/}: \path{paired.jsonl}\\
+Native routing & \path{a3-replication-dev/gpu-1174379/}: \path{fit.jsonl},
+\path{check-cm.jsonl}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\lead{Independent checks.}
+For the price switch, evaluate the four objectives in
+Table~\ref{tab:pricesupport} with the fixed-encoder recursion. For the
+residual analysis, pair each endpoint with its raw run by case, seed and
+update budget before averaging cases. For the language contrasts, match
+items by identifier and count both directions of a correctness change.
+For novelty, form the complement of the independent union first, then
+restrict it to valid answers for the stricter denominator.
+
+The full experimental protocols and run history are in
+\path{docs/research/two-week-kickoff.md},
+\path{docs/research/two-week-round2.md} and
+\path{docs/research/two-week-round3.md}. The first records the coding
+and fixed-log designs, the second the transfer and masking checks, and the
+third the matched residual experiment and development stopping decisions.

@@ -13,6 +13,9 @@
 | ARC 与 GSM8K | [独立测试](benchmarks/llm-formal-bf16/evaluation/report.md) · [主比较](benchmarks/llm-formal-bf16/evaluation/primary.csv) · [逐题路径](benchmarks/llm-formal-bf16/evaluation/paths.csv) | 640 道独立题；重复预算和消息不增加独立题量 |
 | 终止规则与文本交接 | [独立回答的裁决](benchmarks/terminal/routing-terminal.csv) · [固定收件人](benchmarks/llm-formal-bf16/evaluation/generation.json) · [输出顺序](benchmarks/gsm-a40/gsm-paired.csv) | 固定路线回放、原测试子集与新 64 题不能混合 |
 | 真实首答特征 | [验证选择](analysis/validation.csv) · [配对对照](analysis/feedback.csv) · [逐题数据](analysis/items.csv.gz) | 54 种设置共用 3,795 道题，含 15 组初始路由基线 |
+| P0：通信容量、达标资源与动态重选 | [硬容量](p0/hard-caps.csv) · [评论回放](p0/reviews-hard-caps.csv) · [逆向资源](p0/mean-boundaries.csv) · [有理数证书](p0/mean-certificates.json) · [数字测试配对](p0/digits-paired.csv) · [冻结策略](p0/digits-frozen.json) | 84 个硬预算值、98 个逆向 LP 点、160 个评论策略回放设置、345 张独立测试图 |
+| P1：决策充分编码、匹配学习、强基线与成本 | [编码网格](p1/encoding-grid.csv) · [学习消融](p1/learning-summary.csv) · [语言基线](p1/llm-baselines.csv) · [数字重复](p1/digits-repeat.csv) · [离线成本](p1/llm-costs.csv) · [在线计时](p1/llm-cost-online.csv) | 960 个精确容量点、每环境 10 个配对种子、640 道正式题、每在线配置 12 题 |
+| 第二轮复审：定长边界、终止/后继分离、数字强基线 | [精确边界](review2/fixed-encoding-boundaries.csv) · [证书](review2/fixed-encoding-certificates.json) · [学习消融](review2/reward-summary.csv) · [数字原测试](review2/digits-review-original.csv) · [重划分](review2/digits-review-stability.csv) | 203 个固定编码、每环境 10 个配对种子、345 张原测试图及同数据集的 30 次重划分 |
 
 ## 证据与复现
 

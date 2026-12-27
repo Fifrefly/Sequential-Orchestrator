@@ -1,0 +1,43 @@
+\begin{tikzpicture}[paper,y=.96pt]
+  \node[heading,anchor=west] at (1,235) {Task};
+  \node[heading] at (80,235) {First};
+  \node[heading] at (188,235) {Accuracy change (pp)};
+  \foreach \x/\headtext in {303/Actual,351/Predicted,391/Swaps}
+    \node[heading,anchor=east] at (\x,235) {\headtext};
+  \draw[guide] (0,224)--(392,224);
+  \foreach \y in {156,66} \fill[PlotWash] (0,\y-22) rectangle (392,\y+22);
+  \foreach \y/\task in {201/Reviews,156/Kitchen,111/ARC-Challenge,66/ARC-Easy,21/GSM8K}
+    \node[anchor=west] at (1,\y) {\task};
+  \foreach \x in {-3,-2,-1,0,1}{
+    \draw[guide] (222+32*\x,0)--(222+32*\x,224);
+    \node[tick] at (222+32*\x,-9) {\x};
+  }
+  \draw[baseline] (222,0)--(222,224);
+  \foreach \y/\first/\swaps/\est/\obs/\lo/\hi in {
+    215/A/410/0.87486/0/-1.27443/1.18946,
+    201/B/39/0.20524/-0.25489/-0.93458/0.42481,
+    187/C/223/1.06355/0.08496/-1.27443/1.44435,
+    170/A/96/0.11726/0.15167/-0.20222/0.50556,
+    156/B/12/0.04078/0/-0.20222/0.20222,
+    142/C/127/0.35289/0.35389/-0.15167/0.91001,
+    125/A/0/0/0/0/0,
+    111/B/2/0.03802/0/0/0,
+    97/C/7/0.02462/-0.78125/-1.95313/0,
+    80/A/0/0/0/0/0,
+    66/B/2/0.07605/0/0/0,
+    52/C/0/0/0/0/0,
+    35/A/0/0/0/0/0,
+    21/B/23/1.19792/-1.17188/-3.51563/1.17188,
+    7/C/0/0/0/0/0}{
+    \node at (80,\y) {\first};
+    \node[anchor=east] at (391,\y) {\swaps};
+    \ifnum\swaps=0
+      \draw[PlotGray,fill=white,line width=.85pt] (222,\y) circle[radius=2.2pt];
+    \else
+      \whisker{PlotBlue}{222+32*\lo}{222+32*\hi}{\y}
+      \plotdot{222+32*\obs}{\y}
+    \fi
+    \node[anchor=east,text=PlotBlue] at (303,\y) {\plotvalue{\obs}};
+    \node[anchor=east,text=PlotGray] at (351,\y) {\plotvalue{\est}};
+  }
+\end{tikzpicture}

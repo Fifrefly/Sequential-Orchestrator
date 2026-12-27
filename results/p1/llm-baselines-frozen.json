@@ -1,0 +1,522 @@
+{
+  "ARC-Challenge": {
+    "single-small": {
+      "method": "single-small",
+      "order": "A",
+      "development": {
+        "accuracy": 0.96875,
+        "compute": 5.0,
+        "wire_bytes": 26.0,
+        "escalation": 0.0
+      }
+    },
+    "length-router": {
+      "method": "length-router",
+      "routes": [
+        "A",
+        "A"
+      ],
+      "cut": 19.0,
+      "development": {
+        "accuracy": 0.96875,
+        "compute": 6.0,
+        "wire_bytes": 27.0,
+        "escalation": 0.0
+      }
+    },
+    "confidence-cascade": {
+      "method": "confidence-cascade",
+      "order": "A",
+      "threshold": 0.0,
+      "development": {
+        "accuracy": 0.96875,
+        "compute": 5.0,
+        "wire_bytes": 26.0,
+        "escalation": 0.0
+      }
+    },
+    "frugalgpt-adapted": {
+      "method": "frugalgpt-adapted",
+      "order": "A",
+      "threshold": 0.0,
+      "models": {
+        "A": {
+          "intercept": 1.5097196211129273,
+          "weights": [
+            -1.006076537424131,
+            0.6192019162557204,
+            0.6192019162557204,
+            -0.026502265707985157
+          ]
+        },
+        "B": {
+          "intercept": 0.3293291413832655,
+          "weights": [
+            -0.22948518061490789,
+            0.5073161622114026,
+            0.5073161622114026,
+            -0.035293802574119466
+          ]
+        },
+        "C": {
+          "intercept": -1.136491060265441,
+          "weights": [
+            -0.08679454590997417,
+            1.12772914438139,
+            1.12772914438139,
+            -0.04676800830668939
+          ]
+        }
+      },
+      "cut": 19.0,
+      "development": {
+        "accuracy": 0.96875,
+        "compute": 6.0,
+        "wire_bytes": 27.0,
+        "escalation": 0.0
+      }
+    },
+    "price-aware-plan": {
+      "method": "price-aware-plan",
+      "prices": [
+        0.0,
+        0.0
+      ],
+      "policy": {
+        "caps": [
+          15,
+          192,
+          3
+        ],
+        "structured": true,
+        "threshold": 19.0,
+        "ranking": "ABC",
+        "tree": {
+          "act": "A",
+          "children": {
+            "high:": {
+              "act": "stop",
+              "children": {},
+              "fallback": ""
+            },
+            "invalid": {
+              "act": "stop",
+              "children": {},
+              "fallback": ""
+            }
+          },
+          "fallback": ""
+        }
+      },
+      "development": {
+        "accuracy": 0.96875,
+        "compute": 5.0,
+        "wire_bytes": 26.0,
+        "escalation": 0.0
+      }
+    },
+    "confidence-cascade-active": {
+      "method": "confidence-cascade-active",
+      "order": "CA",
+      "threshold": 1.01,
+      "development": {
+        "accuracy": 0.96875,
+        "compute": 9.0,
+        "wire_bytes": 52.125,
+        "escalation": 1.0
+      }
+    },
+    "frugalgpt-adapted-active": {
+      "method": "frugalgpt-adapted-active",
+      "order": "CA",
+      "threshold": 0.75,
+      "models": {
+        "A": {
+          "intercept": 1.5097196211129273,
+          "weights": [
+            -1.006076537424131,
+            0.6192019162557204,
+            0.6192019162557204,
+            -0.026502265707985157
+          ]
+        },
+        "B": {
+          "intercept": 0.3293291413832655,
+          "weights": [
+            -0.22948518061490789,
+            0.5073161622114026,
+            0.5073161622114026,
+            -0.035293802574119466
+          ]
+        },
+        "C": {
+          "intercept": -1.136491060265441,
+          "weights": [
+            -0.08679454590997417,
+            1.12772914438139,
+            1.12772914438139,
+            -0.04676800830668939
+          ]
+        }
+      },
+      "cut": 19.0,
+      "development": {
+        "accuracy": 0.96875,
+        "compute": 10.0,
+        "wire_bytes": 53.125,
+        "escalation": 1.0
+      }
+    },
+    "S2": {
+      "method": "S2",
+      "policy": {
+        "caps": [
+          15,
+          192,
+          3
+        ],
+        "structured": true,
+        "threshold": 19.0,
+        "ranking": "ABC",
+        "tree": {
+          "act": "A",
+          "children": {
+            "high:": {
+              "act": "stop",
+              "children": {},
+              "fallback": ""
+            },
+            "invalid": {
+              "act": "stop",
+              "children": {},
+              "fallback": ""
+            }
+          },
+          "fallback": ""
+        }
+      }
+    },
+    "S3": {
+      "method": "S3",
+      "policy": {
+        "caps": [
+          15,
+          192,
+          3
+        ],
+        "structured": true,
+        "threshold": 19.0,
+        "ranking": "ABC",
+        "tree": {
+          "act": "A",
+          "children": {
+            "high:": {
+              "act": "stop",
+              "children": {},
+              "fallback": ""
+            },
+            "invalid": {
+              "act": "stop",
+              "children": {},
+              "fallback": ""
+            }
+          },
+          "fallback": ""
+        }
+      }
+    }
+  },
+  "gsm8k": {
+    "single-small": {
+      "method": "single-small",
+      "order": "A",
+      "development": {
+        "accuracy": 0.375,
+        "compute": 5.0,
+        "wire_bytes": 27.78125,
+        "escalation": 0.0
+      }
+    },
+    "length-router": {
+      "method": "length-router",
+      "routes": [
+        "A",
+        "A"
+      ],
+      "cut": 38.0,
+      "development": {
+        "accuracy": 0.375,
+        "compute": 6.0,
+        "wire_bytes": 28.78125,
+        "escalation": 0.0
+      }
+    },
+    "confidence-cascade": {
+      "method": "confidence-cascade",
+      "order": "A",
+      "threshold": 0.0,
+      "development": {
+        "accuracy": 0.375,
+        "compute": 5.0,
+        "wire_bytes": 27.78125,
+        "escalation": 0.0
+      }
+    },
+    "frugalgpt-adapted": {
+      "method": "frugalgpt-adapted",
+      "order": "A",
+      "threshold": 0.0,
+      "models": {
+        "A": {
+          "intercept": -1.7200103376763942,
+          "weights": [
+            -0.8987577900451637,
+            0.6809647530209079,
+            0.6809647530209079,
+            -0.1302686772306942
+          ]
+        },
+        "B": {
+          "intercept": -2.9394240248217076,
+          "weights": [
+            0.29287317723535267,
+            0.18682811385913195,
+            0.18682811385913195,
+            -0.15893403469338258
+          ]
+        },
+        "C": {
+          "intercept": -3.6137559430613972,
+          "weights": [
+            -0.4741896960390601,
+            1.471352341155872,
+            1.471352341155872,
+            -0.08512508453108236
+          ]
+        }
+      },
+      "cut": 38.0,
+      "development": {
+        "accuracy": 0.375,
+        "compute": 6.0,
+        "wire_bytes": 28.78125,
+        "escalation": 0.0
+      }
+    },
+    "price-aware-plan": {
+      "method": "price-aware-plan",
+      "prices": [
+        0.01,
+        0.0005
+      ],
+      "policy": {
+        "caps": [
+          15,
+          192,
+          3
+        ],
+        "structured": true,
+        "threshold": 38.0,
+        "ranking": "ACB",
+        "tree": {
+          "act": "A",
+          "children": {
+            "high:": {
+              "act": "stop",
+              "children": {},
+              "fallback": ""
+            },
+            "invalid": {
+              "act": "stop",
+              "children": {},
+              "fallback": ""
+            }
+          },
+          "fallback": ""
+        }
+      },
+      "development": {
+        "accuracy": 0.375,
+        "compute": 5.0,
+        "wire_bytes": 27.78125,
+        "escalation": 0.0
+      }
+    },
+    "confidence-cascade-active": {
+      "method": "confidence-cascade-active",
+      "order": "CA",
+      "threshold": 1.01,
+      "development": {
+        "accuracy": 0.375,
+        "compute": 9.0,
+        "wire_bytes": 55.65625,
+        "escalation": 1.0
+      }
+    },
+    "frugalgpt-adapted-active": {
+      "method": "frugalgpt-adapted-active",
+      "order": "CA",
+      "threshold": 0.25,
+      "models": {
+        "A": {
+          "intercept": -1.7200103376763942,
+          "weights": [
+            -0.8987577900451637,
+            0.6809647530209079,
+            0.6809647530209079,
+            -0.1302686772306942
+          ]
+        },
+        "B": {
+          "intercept": -2.9394240248217076,
+          "weights": [
+            0.29287317723535267,
+            0.18682811385913195,
+            0.18682811385913195,
+            -0.15893403469338258
+          ]
+        },
+        "C": {
+          "intercept": -3.6137559430613972,
+          "weights": [
+            -0.4741896960390601,
+            1.471352341155872,
+            1.471352341155872,
+            -0.08512508453108236
+          ]
+        }
+      },
+      "cut": 38.0,
+      "development": {
+        "accuracy": 0.375,
+        "compute": 8.59375,
+        "wire_bytes": 48.875,
+        "escalation": 0.71875
+      }
+    },
+    "S2": {
+      "method": "S2",
+      "policy": {
+        "caps": [
+          15,
+          192,
+          3
+        ],
+        "structured": true,
+        "threshold": 38.0,
+        "ranking": "ACB",
+        "tree": {
+          "act": "D",
+          "children": {
+            "0": {
+              "act": "A",
+              "children": {
+                "high:": {
+                  "act": "stop",
+                  "children": {},
+                  "fallback": ""
+                },
+                "invalid": {
+                  "act": "stop",
+                  "children": {},
+                  "fallback": ""
+                }
+              },
+              "fallback": ""
+            },
+            "1": {
+              "act": "C",
+              "children": {
+                "high:": {
+                  "act": "stop",
+                  "children": {},
+                  "fallback": ""
+                },
+                "invalid": {
+                  "act": "A",
+                  "children": {
+                    "high:0": {
+                      "act": "stop",
+                      "children": {},
+                      "fallback": ""
+                    },
+                    "invalid": {
+                      "act": "stop",
+                      "children": {},
+                      "fallback": ""
+                    }
+                  },
+                  "fallback": ""
+                }
+              },
+              "fallback": "A"
+            }
+          },
+          "fallback": ""
+        }
+      }
+    },
+    "S3": {
+      "method": "S3",
+      "policy": {
+        "caps": [
+          15,
+          192,
+          3
+        ],
+        "structured": true,
+        "threshold": 38.0,
+        "ranking": "ACB",
+        "tree": {
+          "act": "D",
+          "children": {
+            "0": {
+              "act": "A",
+              "children": {
+                "high:": {
+                  "act": "stop",
+                  "children": {},
+                  "fallback": ""
+                },
+                "invalid": {
+                  "act": "stop",
+                  "children": {},
+                  "fallback": ""
+                }
+              },
+              "fallback": ""
+            },
+            "1": {
+              "act": "C",
+              "children": {
+                "high:": {
+                  "act": "stop",
+                  "children": {},
+                  "fallback": ""
+                },
+                "invalid": {
+                  "act": "A",
+                  "children": {
+                    "high:0": {
+                      "act": "stop",
+                      "children": {},
+                      "fallback": ""
+                    },
+                    "invalid": {
+                      "act": "stop",
+                      "children": {},
+                      "fallback": ""
+                    }
+                  },
+                  "fallback": ""
+                }
+              },
+              "fallback": ""
+            }
+          },
+          "fallback": ""
+        }
+      }
+    }
+  }
+}

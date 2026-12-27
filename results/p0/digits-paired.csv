@@ -1,0 +1,5 @@
+setting,C,M,H,n,delta,lo,hi,corrected,misled,differing_route,direct_switch,changed_stop,net_on_switch,net_on_stop,p_exact
+structured-tight,5,3,3,345,0.0,0.0,0.0,0,0,0,0,0,0,0,1.0
+structured-main,5,4,3,345,0.0463768115942029,0.02608695652173913,0.06956521739130435,16,0,167,0,167,0,16,3.0517578125e-05
+answer-only,5,4,3,345,0.0,0.0,0.0,0,0,0,0,0,0,0,1.0
+structured-equal-calls,5,4,3,345,0.0463768115942029,0.02608695652173913,0.06956521739130435,16,0,167,167,0,16,0,3.0517578125e-05
